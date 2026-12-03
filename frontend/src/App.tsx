@@ -1,8 +1,14 @@
 import { useState } from 'react'
 import { AccountPanel } from './AccountPanel'
+import { CasinoGallery } from './casino/CasinoGallery'
 import { supabase } from './supabase'
 
 export default function App() {
+  const { pathname } = window.location
+  return pathname === '/casino' || pathname === '/casino/' ? <CasinoGallery /> : <Museum />
+}
+
+function Museum() {
   const [status, setStatus] = useState('')
 
   async function checkApi() {
@@ -28,6 +34,9 @@ export default function App() {
         Tester l’API
       </button>
       <p className="mt-2" role="status">{status}</p>
+      <a className="mt-4 inline-block text-indigo-700 underline" href="/casino">
+        Galerie du casino
+      </a>
       {supabase && <AccountPanel client={supabase} />}
     </main>
   )

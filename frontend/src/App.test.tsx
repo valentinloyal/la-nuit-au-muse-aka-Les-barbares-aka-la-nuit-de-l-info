@@ -8,8 +8,37 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  window.history.replaceState(null, '', '/')
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
+})
+
+describe('Galerie du casino', () => {
+  it('donne accès à la galerie depuis le musée', () => {
+    render(<App />)
+    expect(screen.getByRole('link', { name: 'Galerie du casino' }).getAttribute('href')).toBe('/casino')
+  })
+
+  it.each(['/casino', '/casino/'])('affiche et anime les neuf illustrations sur %s', (path) => {
+    window.history.replaceState(null, '', path)
+    render(<App />)
+
+    expect(screen.getByRole('heading', { name: 'Casino du musée' })).toBeDefined()
+    const cards = screen.getAllByRole('listitem')
+    expect(cards).toHaveLength(9)
+    expect(screen.getByRole('link', { name: 'Retour au musée' }).getAttribute('href')).toBe('/')
+
+    const original = cards.map((card) => card.querySelector('img'))
+    expect(original.every((img) => img?.getAttribute('src') && img.alt === '')).toBe(true)
+
+    const play = screen.getByText('Animer les illustrations')
+    fireEvent.click(play)
+    const animated = cards.map((card) => card.querySelector('.casino-gallery__animated'))
+    expect(animated.every(Boolean)).toBe(true)
+
+    fireEvent.click(play)
+    expect(cards.every((card, index) => card.querySelector('img') !== animated[index])).toBe(true)
+  })
 })
 
 describe('Tester l’API', () => {
