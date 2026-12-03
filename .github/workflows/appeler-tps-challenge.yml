@@ -1,0 +1,17 @@
+name: "TPS Challenge — Appel de l'usine qualité"
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: read
+jobs:
+  tps-challenge:
+    uses: Haingue/nuitdelinfo2026/.github/workflows/quality.yml@v1
+    with:
+      team-name: "Les barbares"
+      identity-hash: "359678846cef2d00a0e2ae2d188f73c79e1c31790c076ee574191bef57ccd7e3"
+      sonar-org: "valentinloyal"
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

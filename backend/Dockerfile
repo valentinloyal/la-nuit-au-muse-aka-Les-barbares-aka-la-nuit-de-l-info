@@ -7,8 +7,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY requirements.txt ./
-RUN pip install -r requirements.txt
+COPY requirements.lock ./
+RUN pip install --only-binary=:all: --require-hashes -r requirements.lock
 
 COPY main.py database.py auth.py accounts_api.py activity_api.py wallet.py ./
 
