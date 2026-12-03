@@ -1,0 +1,33 @@
+name: nuit-de-l-info-val
+
+services:
+  api:
+    build: ./backend
+    container_name: nuit-de-l-info-val-api
+    restart: unless-stopped
+    env_file:
+      - path: ./backend/.env
+        required: false
+    volumes:
+      - ${DATA_DIR:-/data/nuit-de-l-info-val}:/database
+    networks:
+      - internal
+
+  front:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: /api
+    container_name: nuit-de-l-info-val-front
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - internal
+      - proxy
+
+networks:
+  internal:
+  proxy:
+    external: true

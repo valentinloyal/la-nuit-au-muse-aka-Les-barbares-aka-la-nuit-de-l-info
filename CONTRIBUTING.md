@@ -14,7 +14,8 @@ Ce document décrit **comment on travaille sur ce dépôt** pendant la Nuit de l
 ├── backend/              # API FastAPI, intégration Supabase et tests pytest
 ├── frontend/             # React, TypeScript, Vite, Tailwind et tests Vitest
 ├── CONTRIBUTING.md       # Guide de contribution
-└── README.md             # Démarrage local et mise en place du défi Toyota
+├── docker-compose.yml    # Déploiement des deux services sur le serveur
+└── README.md             # Démarrage local, déploiement et mise en place du défi Toyota
 ```
 
 Lance les commandes `npm` depuis **`frontend/`** et les commandes Python depuis **`backend/`**.
@@ -80,16 +81,35 @@ git merge origin/main
 
 ## 3. Format des commits
 
+Chaque message de commit doit suivre la structure suivante :
+
 ```text
-<symbole> fichier touché, description courte
+<type>(<périmètre>): <description courte à l'impératif>
 ```
 
-| Symbole | Signification |
-|---|---|
-| `+` | Ajout |
-| `-` | Suppression |
-| `~` | Modification, refactorisation ou déplacement |
-| `<fix>` | Correction de bug |
+* **`<type>`** : La nature de la modification (obligatoire, en minuscules).
+* **`(<périmètre>)`** : Le module, dossier ou composant concerné (optionnel, ex: `auth`, `api`, `ui`, `readme`).
+* **`<description>`** : Résumé concis de l'action (sans majuscule au début, sans point à la fin, 50 caractères max recommandés).
+
+### Types autorisés
+
+| Type | Signification | Exemple |
+| :--- | :--- | :--- |
+| **`feat`** | Ajout d'une nouvelle fonctionnalité | `feat(auth): ajoute la connexion via Google` |
+| **`fix`** | Correction d'un bug | `fix(api): gère l'erreur 404 sur le profil` |
+| **`refactor`** | Réorganisation du code sans changer son comportement | `refactor(utils): simplifie le formatage des dates` |
+| **`chore`** | Maintenance, tâches techniques, dépendances | `chore(deps): met à jour react en v19` |
+| **`docs`** | Ajout ou mise en jour de la documentation | `docs(contributing): précise les règles de commit` |
+| **`style`** | Mise en forme (indentation, espaces, lint) sans impact logique | `style(header): corrige l'indentation CSS` |
+| **`test`** | Ajout ou modification de tests | `test(cart): ajoute les tests unitaires du panier` |
+| **`ci`** | Modification des fichiers de configuration CI/CD | `ci(github): ajoute le workflow de déploiement` |
+
+### Règles de rédaction
+
+1. **Un commit = une intention logique** : Évitez de mélanger un correctif de bug et une nouvelle fonctionnalité dans le même commit.
+2. **Utilisez l'impératif présent** : Écrivez *"ajoute le bouton"* plutôt que *"ajout du bouton"* ou *"bouton ajouté"*.
+3. **Corps du message (optionnel)** : Si le changement nécessite des explications complexes (le *pourquoi* et non le *comment*), laissez une ligne vide après le titre et détaillez votre démarche.
+
 
 ### Règles
 
