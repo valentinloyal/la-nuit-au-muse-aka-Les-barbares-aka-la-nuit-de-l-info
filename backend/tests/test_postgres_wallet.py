@@ -91,6 +91,9 @@ def test_roles_and_rls(postgres):
     for role in ("anon", "authenticated", "service_role"):
         postgres(f"set role {role}; update public.wallets set balance = 500;", error="42501")
         postgres(f"set role {role}; delete from public.transactions;", error="42501")
+    for role in ("authenticated", "service_role"):
+        postgres(f"set role {role}; select created_at from public.profiles;", error="42501")
+        postgres(f"set role {role}; select updated_at from public.wallets;", error="42501")
     for role in ("anon", "authenticated"):
         postgres(f"set role {role}; select {mutation(FIRST, 9, 'credit', 'untrusted')};", error="42501")
         postgres(f"set role {role}; update public.profiles set username = 'some_user';", error="42501")

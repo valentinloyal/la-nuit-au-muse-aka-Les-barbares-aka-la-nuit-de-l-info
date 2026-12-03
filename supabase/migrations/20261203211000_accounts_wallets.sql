@@ -36,12 +36,11 @@ alter table public.transactions enable row level security;
 
 revoke all on public.profiles, public.wallets, public.transactions
     from public, anon, authenticated, service_role;
-grant select on public.profiles, public.wallets to authenticated;
+grant select (id, username, avatar_url) on public.profiles to authenticated, service_role;
+grant select (user_id, balance) on public.wallets to authenticated, service_role;
 grant select (id, user_id, amount, type, reference_id, created_at)
     on public.transactions to authenticated, service_role;
-grant select on public.profiles to service_role;
 grant update (username, avatar_url, updated_at) on public.profiles to service_role;
-grant select (user_id, balance) on public.wallets to service_role;
 
 create policy profiles_read_own on public.profiles
     for select to authenticated using ((select auth.uid()) = id);
