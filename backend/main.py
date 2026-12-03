@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from postgrest.exceptions import APIError
 
 from accounts_api import router as accounts_router
+from activity_api import router as activity_router
 from database import SupabaseConfigurationError
 from wallet import InvalidWalletOperation
 
@@ -22,6 +23,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 app.include_router(accounts_router)
+app.include_router(activity_router)
 
 WALLET_ERRORS = {
     "MW001": (422, "invalid_wallet_operation"),
@@ -29,6 +31,11 @@ WALLET_ERRORS = {
     "MW003": (409, "idempotency_conflict"),
     "MW004": (409, "insufficient_balance"),
     "MW005": (409, "balance_limit_exceeded"),
+    "MA001": (409, "activity_already_active"),
+    "MA002": (429, "activity_rate_limited"),
+    "MA003": (404, "activity_not_found"),
+    "MA004": (409, "activity_inactive"),
+    "MA005": (409, "activity_sequence_conflict"),
 }
 
 

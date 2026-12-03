@@ -1,5 +1,6 @@
 """Integration tests in an isolated, disposable PostgreSQL Docker container."""
 
+import json
 import os
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
@@ -59,17 +60,19 @@ def mutation(user, amount, direction, key, *, reason=None, reference="null"):
 
 
 def test_trigger_and_existing_accounts(postgres):
-    assert postgres("""
+    accounts = ", ".join(f"'{user}'" for user in (FIRST, SECOND, BETWEEN, RACE))
+    assert postgres(f"""
         select count(*) from public.profiles join public.wallets on user_id = id
-        where balance = 0 and username is null
+        where balance = 0 and username is null and id in ({accounts})
     """) == "4"
-    postgres("""
+    rolled_back = "10000000-0000-4000-8000-000000000004"
+    assert postgres(f"""
         begin;
-        insert into auth.users values ('10000000-0000-4000-8000-000000000004');
-        select count(*) from public.wallets;
+        insert into auth.users values ('{rolled_back}');
+        select count(*) from public.wallets where user_id = '{rolled_back}';
         rollback;
-    """)
-    assert postgres("select count(*) from public.wallets") == "4"
+        select count(*) from public.wallets where user_id = '{rolled_back}';
+    """).splitlines() == ["BEGIN", "INSERT 0 1", "1", "ROLLBACK", "0"]
 
 
 def test_roles_and_rls(postgres):
@@ -148,3 +151,93 @@ def test_concurrent_operations_serialize(postgres):
     with ThreadPoolExecutor(max_workers=2) as pool:
         assert sorted(pool.map(buy, ("race-debit-1", "race-debit-2"))) == ["insufficient_balance", "ok"]
     assert postgres(f"select balance from public.wallets where user_id = '{RACE}';") == "5"
+
+
+def activity(user, session, action, *, page="null", sequence="null"):
+    return f"public.record_wallet_activity('{user}', '{session}', '{action}', {page}, {sequence}, 30)"
+
+
+def test_activity_rate_limits_replays_and_carries_only_validated_time(postgres):
+    session = "20000000-0000-4000-8000-000000000001"
+    next_session = "20000000-0000-4000-8000-000000000002"
+    user = "20000000-0000-4000-8000-000000000003"
+    postgres(f"insert into auth.users values ('{user}');")
+
+    def record(action, *, id=session, page="null", sequence="null", error=None):
+        data = activity(user, id, action, page=page, sequence=sequence)
+        output = postgres(f"set role service_role; select {data};", error=error)
+        return json.loads(output.splitlines()[-1]) if error is None else None
+
+    def age_heartbeat(seconds, id=session):
+        postgres(f"""
+            update public.activity_sessions
+            set last_heartbeat = clock_timestamp() - interval '{seconds} seconds',
+                started_at = clock_timestamp() - interval '100 seconds'
+            where user_id = '{user}' and id = '{id}';
+        """)
+
+    start = record("start", page="'casino'")
+    assert record("start", page="'casino'") == start
+    record("start", page="'collection'", error="MW003")
+    record("start", id=next_session, page="'collection'", error="MA001")
+    record("heartbeat", sequence=1, error="MA002")
+    record("heartbeat", sequence=2, error="MA005")
+    postgres(f"set role authenticated; select {activity(user, session, 'stop')};", error="42501")
+    postgres("set role authenticated; select * from public.activity_sessions;", error="42501")
+    postgres(f"select {activity(FIRST, session, 'stop')};", error="MA003")
+
+    age_heartbeat(35)
+    assert record("heartbeat", sequence=1)["accumulated_seconds"] == 0
+    age_heartbeat(22)
+    valid = record("heartbeat", sequence=2)
+    assert 22 <= valid["accumulated_seconds"] < 26
+    assert record("heartbeat", sequence=2) == valid
+    age_heartbeat(22)
+    remainder = record("heartbeat", sequence=3)["accumulated_seconds"]
+    assert 44 <= remainder < 52
+    stopped = record("stop")
+    assert stopped["accumulated_seconds"] == remainder
+    assert record("stop") == stopped
+    assert record("start", page="'casino'") == stopped
+
+    switched = record("start", id=next_session, page="'collection'")
+    assert switched["accumulated_seconds"] == remainder
+    record("heartbeat", sequence=4, error="MA004")
+    age_heartbeat(18, next_session)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        replays = list(pool.map(lambda _: record("heartbeat", id=next_session, sequence=1), range(2)))
+    assert replays[0] == replays[1]
+    assert replays[0]["rewarded_minutes"] == 1
+    assert postgres(f"select balance from public.wallets where user_id = '{user}';") == "5"
+    assert postgres(f"select amount, type from public.transactions where user_id = '{user}';") == "5|activity_reward"
+
+
+def test_activity_single_stream_and_stale_takeover(postgres):
+    user = "30000000-0000-4000-8000-000000000001"
+    first = "30000000-0000-4000-8000-000000000002"
+    second = "30000000-0000-4000-8000-000000000003"
+    postgres(f"insert into auth.users values ('{user}');")
+
+    def open_session(session):
+        expression = activity(user, session, "start", page="'casino'")
+        query = f"select {expression};"
+        try:
+            return json.loads(postgres(query))["session_id"]
+        except AssertionError as error:
+            assert "MA001" in str(error)
+            return None
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        active = [session for session in pool.map(open_session, (first, second)) if session]
+    assert len(active) == 1
+    winner = active[0]
+    other = second if winner == first else first
+    postgres(f"""
+        update public.activity_sessions
+        set last_heartbeat = clock_timestamp() - interval '31 seconds',
+            started_at = clock_timestamp() - interval '31 seconds'
+        where user_id = '{user}' and id = '{winner}';
+    """)
+    assert open_session(other) == other
+    postgres(f"select {activity(user, winner, 'heartbeat', sequence=1)};", error="MA004")
+    assert postgres(f"select id from public.activity_sessions where user_id = '{user}' and active;") == other

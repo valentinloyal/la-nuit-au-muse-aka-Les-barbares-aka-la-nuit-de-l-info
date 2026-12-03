@@ -33,6 +33,7 @@ def api(monkeypatch, request):
     monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "public-test")
     monkeypatch.setenv("SUPABASE_SECRET_KEY", "private-test")
     monkeypatch.delenv("SUPABASE_AUTH_ISSUER", raising=False)
+    monkeypatch.setenv("ACTIVITY_MAX_GAP_SECONDS", "30")
     requests = []
     clients = []
     create = database.create_client
@@ -92,6 +93,19 @@ def api(monkeypatch, request):
             assert payload["p_direction"] == "credit"
             assert payload["p_type"] == "game_reward"
             return httpx.Response(200, json={"id": OTHER, "balance": 5})
+
+        if path == "/rest/v1/rpc/record_wallet_activity":
+            payload = json.loads(req.content)
+            assert payload["p_user_id"] == USER
+            assert payload["p_max_gap_seconds"] == 30
+            if options.get("activity_busy"):
+                return httpx.Response(400, json={"code": "MA001", "message": "internal details"})
+            return httpx.Response(200, json={
+                "session_id": payload["p_session_id"], "page": payload["p_page"] or "casino",
+                "active": payload["p_action"] != "stop",
+                "last_heartbeat": "2026-01-01T10:00:00Z", "accumulated_seconds": 0,
+                "rewarded_minutes": 0, "heartbeat_sequence": payload["p_sequence"] or 0,
+            })
 
         pytest.fail(f"unexpected upstream path: {path}")
 
@@ -235,3 +249,28 @@ def test_cors_preflight(api):
     })
     assert allowed.headers["Access-Control-Allow-Origin"] == "http://localhost:5173"
     assert "Access-Control-Allow-Origin" not in denied.headers
+
+
+def test_activity_routes_validate_and_use_verified_user(api):
+    client, sent = api
+    url = "/api/wallet/activity"
+    session = {"session_id": OTHER}
+    start = session | {"page": "casino"}
+    assert client.post(f"{url}/start", json=start).status_code == 401
+    assert client.post(f"{url}/start", json=start | {"page": "profile"}, headers=headers()).status_code == 422
+    assert client.post(f"{url}/start", json=start | {"user_id": OTHER}, headers=headers()).status_code == 422
+    assert client.post(f"{url}/start", json=start, headers=headers()).json()["active"] is True
+    assert client.post(f"{url}/heartbeat", json=session | {"sequence": True}, headers=headers()).status_code == 422
+    assert client.post(f"{url}/heartbeat", json=session | {"sequence": 1}, headers=headers()).json()["heartbeat_sequence"] == 1
+    assert client.post(f"{url}/stop", json=session, headers=headers()).json()["active"] is False
+    assert [json.loads(req.content)["p_action"] for req in sent if "/rpc/" in req.url.path] == [
+        "start", "heartbeat", "stop",
+    ]
+
+
+@pytest.mark.parametrize("api", [{"activity_busy": True}], indirect=True)
+def test_activity_conflict_has_stable_error(api):
+    client, _ = api
+    response = client.post("/api/wallet/activity/start", json={"session_id": OTHER, "page": "casino"}, headers=headers())
+    assert response.status_code == 409
+    assert response.json() == {"detail": "activity_already_active"}
