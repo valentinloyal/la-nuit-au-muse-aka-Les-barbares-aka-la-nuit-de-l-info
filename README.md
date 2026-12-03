@@ -62,6 +62,31 @@ python -m pytest --cov --cov-report=term --cov-report=xml:coverage.xml
 
 Les tests tournent sans serveur démarré, fichier `.env` ni identifiants Supabase. Ils couvrent les deux états du bouton **Tester l’API**, la route `GET /api/health` et la création du client Supabase simulée. Les rapports locaux `frontend/coverage/lcov.info` et `backend/coverage.xml` sont ignorés par Git.
 
+## Déploiement avec Docker
+
+Le fichier `docker-compose.yml` lance deux conteneurs.
+
+| Conteneur | Rôle | Port | Réseaux |
+| --- | --- | --- | --- |
+| `nuit-de-l-info-val-front` | nginx sert le frontend compilé et relaie `/api/` vers l’API | `8080` | `internal`, `proxy` |
+| `nuit-de-l-info-val-api` | API FastAPI | `8000` | `internal` uniquement |
+
+Seul le frontend rejoint le réseau externe `proxy`. Le reverse proxy pointe vers `nuit-de-l-info-val-front:8080` pour le domaine `la-nuit-au-musée.jfra.eu`. Le conteneur de l’API monte `/data/nuit-de-l-info-val` sur `/database`. Les fichiers d’une base locale vont dans ce dossier.
+
+Sur le serveur, depuis la racine du dépôt :
+
+```bash
+sudo mkdir -p /data/nuit-de-l-info-val
+sudo chown 10001:10001 /data/nuit-de-l-info-val
+cp -n backend/.env.example backend/.env
+docker compose up -d --build
+docker compose ps
+```
+
+L’API tourne avec l’utilisateur `10001`, d’où le `chown` du dossier de données. Le fichier `backend/.env` est facultatif tant qu’aucune route n’utilise Supabase.
+
+Pour tester en local, crée le réseau une fois avec `docker network create proxy` et choisis un dossier de données avec la variable `DATA_DIR`, par exemple `DATA_DIR=./data docker compose up -d --build`. Le conteneur n’expose aucun port sur l’hôte. Vérifie le site avec `docker compose exec front wget -qO- http://127.0.0.1:8080/api/health`. La réponse attendue est `{"status":"ok"}`.
+
 ## Défi Toyota « Développez façon TPS »
 
 ### Détection et rapports
