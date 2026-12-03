@@ -1,0 +1,31 @@
+name: Bug ou amélioration
+description: Signaler un problème ou proposer une amélioration pour La Nuit au Musée.
+body:
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type
+      options:
+        - Bug
+        - Amélioration
+    validations:
+      required: true
+  - type: textarea
+    id: contexte
+    attributes:
+      label: Contexte
+      description: Décris le problème observé ou le besoin, et indique la partie du projet concernée.
+    validations:
+      required: true
+  - type: textarea
+    id: resultat-attendu
+    attributes:
+      label: Résultat attendu
+      description: Décris ce qui devrait se passer ou comment vérifier que l’amélioration répond au besoin.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction et informations utiles
+      description: Pour un bug, indique les étapes de reproduction, le résultat observé et l’environnement si pertinent. Retire les secrets des journaux ou captures.
