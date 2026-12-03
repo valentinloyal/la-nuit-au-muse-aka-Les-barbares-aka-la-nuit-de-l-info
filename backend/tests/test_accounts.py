@@ -5,6 +5,7 @@ from uuid import UUID
 import httpx
 import jwt
 import pytest
+from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 
 import database
@@ -15,11 +16,16 @@ USER = "bb271944-21a4-4a43-9921-744ecb6ab739"
 OTHER = "b9ac3a2a-a553-4d9b-8b2a-aa0f7b19ef28"
 ISSUER = "https://museum.example/auth/v1"
 KEY = "test-signing-key-with-at-least-32-bytes"
+ASYMMETRIC_KEY = ec.generate_private_key(ec.SECP256R1())
+KEY_ID = "test-signing-key"
+EMAIL = "private@example.test"
 
 
-def token(**claims):
-    base = {"sub": USER, "iss": ISSUER, "aud": "authenticated", "exp": int(time()) + 600}
-    return jwt.encode(base | claims, KEY, algorithm="HS256")
+def token(*, asymmetric=False, key=None, kid=KEY_ID, **claims):
+    base = {"sub": USER, "iss": ISSUER, "aud": "authenticated", "exp": int(time()) + 600, "email": EMAIL}
+    if asymmetric:
+        return jwt.encode(base | claims, key or ASYMMETRIC_KEY, algorithm="ES256", headers={"kid": kid})
+    return jwt.encode(base | claims, key or KEY, algorithm="HS256")
 
 
 def headers(access_token=None):
@@ -41,17 +47,28 @@ def api(monkeypatch, request):
     def upstream(req):
         requests.append(req)
         path = req.url.path
+        if path == "/auth/v1/.well-known/jwks.json":
+            assert req.headers["apikey"] == "public-test"
+            if options.get("jwks_offline"):
+                return httpx.Response(503, json={"msg": "internal signing service"})
+            jwk = jwt.algorithms.ECAlgorithm.to_jwk(ASYMMETRIC_KEY.public_key(), as_dict=True)
+            return httpx.Response(200, json={"keys": [jwk | {"kid": KEY_ID, "alg": "ES256"}]})
         if path == "/auth/v1/user":
             assert req.headers["apikey"] == "public-test"
             if options.get("offline"):
                 raise httpx.ReadTimeout("internal upstream address", request=req)
             try:
                 access = req.headers["authorization"].removeprefix("Bearer ")
-                jwt.decode(access, KEY, algorithms=["HS256"], options={"verify_aud": False})
+                if jwt.get_unverified_header(access)["alg"] == "ES256":
+                    claims = jwt.decode(access, ASYMMETRIC_KEY.public_key(), algorithms=["ES256"], audience="authenticated")
+                else:
+                    claims = jwt.decode(access, KEY, algorithms=["HS256"], options={"verify_aud": False})
             except jwt.InvalidTokenError:
                 return httpx.Response(403, json={"msg": "internal signing details"})
+            if options.get("revoked") or claims["sub"] == OTHER:
+                return httpx.Response(403, json={"msg": "session missing"})
             return httpx.Response(200, json={
-                "id": USER, "email": "private@example.test", "aud": "authenticated",
+                "id": USER, "email": EMAIL, "aud": "authenticated",
                 "app_metadata": {}, "user_metadata": {}, "created_at": "2026-01-01T10:00:00Z",
             })
 
@@ -129,7 +146,8 @@ def api(monkeypatch, request):
 @pytest.mark.parametrize("authorization", [
     None, "Basic x", "Bearer", "Bearer abc def", "Bearer invalid",
     f"Bearer {token(exp=1)}",
-    f"Bearer {jwt.encode({'sub': USER}, 'wrong-key-for-test-with-32-bytes', algorithm='HS256')}",
+    f"Bearer {token(key='wrong-key-for-test-with-32-bytes')}",
+    f"Bearer {jwt.encode({'sub': USER, 'exp': int(time()) + 60}, key='', algorithm='none')}",
 ])
 def test_bad_token(api, authorization):
     client, sent = api
@@ -145,6 +163,38 @@ def test_rejects_unexpected_verified_claims(api, claims):
     client, sent = api
     assert client.get("/api/users/me", headers=headers(token(**claims))).status_code == 401
     assert [req.url.path for req in sent] == ["/auth/v1/user"]
+
+
+def test_asymmetric_jwt_validates_signature_and_session(api):
+    client, sent = api
+    response = client.get("/api/users/me", headers=headers(token(asymmetric=True)))
+    assert response.status_code == 200
+    assert response.json()["id"] == USER
+    assert [req.url.path for req in sent[:2]] == ["/auth/v1/.well-known/jwks.json", "/auth/v1/user"]
+
+
+@pytest.mark.parametrize("claims", [
+    {"iss": "wrong"}, {"aud": "anon"}, {"kid": "unknown"}, {"key": ec.generate_private_key(ec.SECP256R1())},
+])
+def test_asymmetric_jwt_rejects_bad_claims_or_signature(api, claims):
+    client, sent = api
+    response = client.get("/api/users/me", headers=headers(token(asymmetric=True, **claims)))
+    assert response.status_code == 401
+    assert [req.url.path for req in sent] == ["/auth/v1/.well-known/jwks.json"]
+
+
+@pytest.mark.parametrize("api", [{"revoked": True}], indirect=True)
+def test_asymmetric_jwt_rejects_revoked_session(api):
+    client, _ = api
+    assert client.get("/api/users/me", headers=headers(token(asymmetric=True))).status_code == 401
+
+
+@pytest.mark.parametrize("api", [{"jwks_offline": True}], indirect=True)
+def test_jwks_unavailable(api):
+    client, _ = api
+    response = client.get("/api/users/me", headers=headers(token(asymmetric=True)))
+    assert response.status_code == 503
+    assert response.json() == {"detail": "auth_unavailable"}
 
 
 @pytest.mark.parametrize("api", [{"offline": True}], indirect=True)

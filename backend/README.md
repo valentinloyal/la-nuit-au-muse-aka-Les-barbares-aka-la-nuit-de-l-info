@@ -48,7 +48,7 @@ supabase db push
 
 ## Comptes et portefeuille
 
-Les requêtes privées utilisent `Authorization: Bearer <access_token>`. L’API répond `401 invalid_access_token` si le jeton manque ou échoue à la vérification, et `503 auth_unavailable` lorsque Supabase Auth est indisponible.
+Les requêtes privées utilisent `Authorization: Bearer <access_token>`. Le SDK Supabase vérifie la signature avec les clés publiques JWKS ou auprès de GoTrue pour les jetons historiques HS256. L’API contrôle l’émetteur, l’audience, le sujet et l’état de la session auprès de GoTrue. L’API répond `401 invalid_access_token` si le jeton manque ou échoue à la vérification, et `503 auth_unavailable` lorsque Supabase Auth est indisponible.
 
 | Méthode et route | Résultat |
 | --- | --- |
