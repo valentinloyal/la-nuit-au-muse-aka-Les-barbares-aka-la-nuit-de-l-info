@@ -10,7 +10,7 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install -r requirements.txt
 
-COPY main.py database.py ./
+COPY main.py database.py auth.py accounts_api.py wallet.py ./
 
 # Utilisateur sans privilèges, propriétaire du dossier monté depuis /data/nuit-de-l-info-val
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app \
