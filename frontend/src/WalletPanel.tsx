@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import wallet from './assets/casino/wallet.svg'
 
 type TokenCount = number | string
 
@@ -133,7 +134,16 @@ export function WalletPanel({ accessToken }: { accessToken: string }) {
       {profile && (
         <>
           {profile.email && <p>{profile.email}</p>}
-          <p className="my-3 font-semibold">Solde · {profile.wallet.balance} jetons fictifs</p>
+          <p className="group my-3 flex items-center gap-2 font-semibold">
+            <img
+              src={wallet}
+              alt=""
+              width="32"
+              height="32"
+              className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5"
+            />
+            Solde · {profile.wallet.balance} jetons fictifs
+          </p>
           <form className="mb-5 flex flex-wrap items-end gap-3" onSubmit={saveUsername}>
             <label className="grid gap-1">
               Pseudo
