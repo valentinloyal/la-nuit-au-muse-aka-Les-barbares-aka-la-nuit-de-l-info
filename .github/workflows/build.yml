@@ -59,6 +59,6 @@ jobs:
             -Dsonar.projectKey=valentinloyal_la-nuit-au-muse-aka-Les-barbares-aka-la-nuit-de-l-info
             -Dsonar.python.version=3.12
             -Dsonar.sourceEncoding=UTF-8
-            -Dsonar.exclusions=**/coverage/**,**/node_modules/**,**/.venv/**
+            -Dsonar.exclusions=**/coverage/**,**/node_modules/**,**/.venv/**,**/dist/**,**/.pytest_cache/**,**/*.png,**/*.jpg,**/*.jpeg,**/*.svg,**/*.ico,**/*.woff2
             -Dsonar.javascript.lcov.reportPaths=frontend/coverage/lcov.info
             -Dsonar.python.coverage.reportPaths=backend/coverage.xml
