@@ -1,0 +1,88 @@
+# La Nuit au Musée
+
+Projet réalisé pour la Nuit de l’Info. Le frontend utilise React, TypeScript, Vite et Tailwind CSS. L’API utilise FastAPI et accède à Supabase.
+
+## Prérequis
+
+- Node.js 22.12+ ou une version LTS plus récente, avec npm
+- Python 3.11+ avec `venv`
+- L’accès au projet Supabase de l’équipe pour les fonctionnalités qui utilisent la base
+
+## Démarrage local
+
+Depuis la racine du dépôt, lance l’API dans un premier terminal.
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp -n .env.example .env
+python -m uvicorn main:app --reload
+```
+
+Dans un deuxième terminal, également depuis la racine du dépôt, lance le frontend.
+
+```bash
+cd frontend
+npm ci
+cp -n .env.example .env
+npm run dev
+```
+
+Ouvre [le site](http://localhost:5173) et clique sur **Tester l’API**. Le résultat attendu est `API : ok`. La [documentation interactive de l’API](http://127.0.0.1:8000/docs) permet aussi d’appeler les routes directement.
+
+Le test de démarrage fonctionne sans identifiants Supabase. Pour utiliser la base, renseigne le fichier `backend/.env` comme indiqué dans le guide du backend.
+
+- [Frontend](frontend/README.md)
+- [Backend et configuration Supabase](backend/README.md)
+- [Guide de contribution](CONTRIBUTING.md)
+
+Les fichiers `.env.example` servent de modèles à versionner. Garde les fichiers `.env` et leurs valeurs locales hors de Git.
+
+## Tests, couverture et build
+
+Depuis la racine du dépôt, lance le bloc de chaque service dans un terminal.
+
+```bash
+cd frontend
+npm ci
+npm run test:coverage
+npm run lint
+npm run build
+```
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt -r requirements-test.txt
+python -m pytest --cov --cov-report=term --cov-report=xml:coverage.xml
+```
+
+Les tests tournent sans serveur démarré, fichier `.env` ni identifiants Supabase. Ils couvrent les deux états du bouton **Tester l’API**, la route `GET /api/health` et la création du client Supabase simulée. Les rapports locaux `frontend/coverage/lcov.info` et `backend/coverage.xml` sont ignorés par Git.
+
+## Défi Toyota « Développez façon TPS »
+
+### Détection et rapports
+
+L’exécution locale de `tests.py` dans l’image Quality Factory utilisée par le workflow Toyota `@v1` a détecté les deux services. GitHub Actions et l’import des couvertures dans SonarCloud restent à vérifier au premier scan. [Workflow réutilisable Toyota](https://github.com/Haingue/nuitdelinfo2026/blob/v1/.github/workflows/quality.yml)
+
+| Service | Détection depuis la racine | Commande lancée dans le service | Rapport lu par le scan |
+| --- | --- | --- | --- |
+| Frontend | `frontend/package.json` contient le script `test` | `npm ci`, puis `npm test -- --coverage --coverage.provider=v8 --coverage.reporter=lcov --coverage.reportOnFailure --coverage.reportsDirectory=…` | `coverage-artifacts/node/**/lcov.info` |
+| Backend | `backend/tests/test_*.py` et marqueur `backend/requirements.txt` | Installation des `requirements*.txt`, puis `python3 -m pytest -q --cov --cov-report=xml:…/coverage.xml` | `coverage-artifacts/python/**/coverage.xml` |
+
+### Premier scan sur GitHub
+
+1. Importe le dépôt public dans SonarCloud comme un projet lié au dépôt GitHub. Choisis l’analyse par CI dans **Administration → Analysis Method**. Ajoute le token de l’équipe comme secret GitHub `SONAR_TOKEN` dans **Settings → Secrets and variables → Actions**. [Procédure d’inscription Toyota](https://github.com/Haingue/nuitdelinfo2026#-comment-participer)
+2. Copie tel quel le YAML fourni dans l’issue d’inscription vers `.github/workflows/appeler-tps-challenge.yml`, puis publie-le avec ces changements sur `main`. [Générateur du fichier d’appel](https://github.com/Haingue/nuitdelinfo2026/blob/v1/.github/workflows/inscription.yml)
+3. Dans **Actions**, ouvre la première exécution Toyota. Vérifie la conformité, les deux suites détectées et l’artefact `coverage-reports` qui doit contenir `lcov.info` et `coverage.xml`. Dans le journal du scan, vérifie que les deux rapports sont lus et que leurs chemins de sources sont résolus. Sur SonarCloud, ouvre le résultat de `main` et vérifie le Quality Gate ainsi que la couverture des fichiers des deux services.
+
+### Protection de `main`
+
+Le fichier d’appel généré s’exécute sur un push de `main` ou sur déclenchement manuel. Dans l’image vérifiée, le code de sortie de `sonar.py` dépend du résultat du scanner. Le résultat du Quality Gate est journalisé séparément et un scan réussi peut donc laisser le job vert avec un gate rouge. [Script Sonar de l’image vérifiée](https://github.com/Haingue/nuitdelinfo2026/blob/58c41caac5ddb670f5406758241da9e24a8191cb/quality_factory/sonar.py)
+
+1. Configure l’analyse SonarCloud des PR dans un workflow distinct déclenché sur `pull_request` vers `main`. Génère les deux rapports avec les commandes ci-dessus. Pour le scan à la racine du dépôt, utilise le même projet SonarCloud et renseigne `sonar.javascript.lcov.reportPaths=frontend/coverage/lcov.info` et `sonar.python.coverage.reportPaths=backend/coverage.xml`. Vérifie dans **Checks** sur une PR de test que le statut publié par l’app SonarCloud reflète le Quality Gate de cette PR. [Intégration SonarCloud avec GitHub](https://docs.sonarsource.com/sonarqube-cloud/managing-your-projects/administering-your-projects/devops-platform-integration/github)
+2. Dans **Settings → Rules → Rulesets**, crée ou mets à jour une règle active pour `main`. Active **Require a pull request before merging** et **Require status checks to pass**. Sélectionne le nom exact du contrôle Quality Gate observé sur la PR et choisis l’app SonarCloud comme source si GitHub le propose. Configure la règle sans dérogation pour les merges habituels. [Règles de protection GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository)
+3. Sur une PR de test, vérifie que GitHub bloque la fusion tant que le contrôle du dernier commit est en attente ou en échec. [Contrôles obligatoires GitHub](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
