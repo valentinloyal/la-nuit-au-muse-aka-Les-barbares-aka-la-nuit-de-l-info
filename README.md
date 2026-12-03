@@ -60,7 +60,7 @@ python -m pip install -r requirements.txt -r requirements-test.txt
 python -m pytest --cov --cov-report=term --cov-report=xml:coverage.xml
 ```
 
-Les tests tournent sans serveur démarré, fichier `.env` ni identifiants Supabase. Ils couvrent les deux états du bouton **Tester l’API**, la route `GET /api/health` et la création du client Supabase simulée. Les rapports locaux `frontend/coverage/lcov.info` et `backend/coverage.xml` sont ignorés par Git.
+Les suites par défaut tournent sans serveur ni identifiants Supabase. Elles couvrent le démarrage, les comptes et le portefeuille. Les tests PostgreSQL optionnels sont décrits dans le [guide du backend](backend/README.md). Les rapports locaux `frontend/coverage/lcov.info` et `backend/coverage.xml` sont ignorés par Git.
 
 ## Déploiement avec Docker
 

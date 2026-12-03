@@ -18,6 +18,8 @@ services:
       context: ./frontend
       args:
         VITE_API_URL: /api
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY:-}
     container_name: nuit-de-l-info-val-front
     restart: unless-stopped
     depends_on:
