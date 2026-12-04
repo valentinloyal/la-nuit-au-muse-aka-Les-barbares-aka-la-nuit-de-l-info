@@ -15,6 +15,16 @@ BETWEEN = "10000000-0000-4000-8000-000000000003"
 RACE = "10000000-0000-4000-8000-000000000005"
 
 
+# The deployed museum owns this table. Only test databases need a fixture.
+EVENTS_SCHEMA = """
+    create table public.events (
+        id text primary key, title text not null, description text, year integer not null,
+        category text not null, impact text, sources jsonb, additional_info jsonb,
+        image_url text, rarity text not null, is_future boolean
+    );
+"""
+
+
 @pytest.fixture(scope="module")
 def postgres():
     container = os.getenv("TEST_POSTGRES_CONTAINER")
@@ -48,6 +58,7 @@ def postgres():
         grant usage on schema auth to authenticated;
         insert into auth.users values ('{FIRST}');
     """)
+    sql(EVENTS_SCHEMA)
     for migration in sorted(MIGRATIONS.glob("*.sql")):
         sql(f"begin;\n{migration.read_text()}\ncommit;")
     sql(f"insert into auth.users values ('{SECOND}'), ('{BETWEEN}'), ('{RACE}');")
@@ -370,6 +381,7 @@ def test_migrations_upgrade_the_legacy_supabase_schema(postgres):
             values ('{BETWEEN}', '{FIRST}', 'collection', 75, 1, now() - interval '100 seconds');
     """)
 
+    sql(EVENTS_SCHEMA)
     for migration in sorted(MIGRATIONS.glob("*.sql")):
         sql(f"begin;\n{migration.read_text()}\ncommit;")
 
