@@ -105,6 +105,14 @@ html { scroll-snap-type: y proximity; }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
+.year-carousel {
+  --carousel-gutter: max(5vw, 20px);
+  scroll-padding-inline-start: var(--carousel-gutter);
+  padding-inline-start: var(--carousel-gutter);
+  /* Laisse à la dernière carte la place de s’aligner sur le bord de départ. */
+  padding-inline-end: max(var(--carousel-gutter), calc(100% - var(--carousel-gutter) - var(--event-card-width)));
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition-duration: 0ms !important; }
