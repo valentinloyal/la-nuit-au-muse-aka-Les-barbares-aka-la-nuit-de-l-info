@@ -1,12 +1,45 @@
-/** Boutons fixes en haut à droite : collection des réussites débloquées et compte du visiteur. */
+import { numberFormat } from '../cases/museumFormat'
+import { Link } from '../navigation'
+import { useWallet } from '../wallet/useWallet'
+import tokens from '../assets/casino/wallet.svg'
+import { WalletDock } from '../wallet/WalletDock'
+
+const round = 'grid size-12 place-items-center rounded-full shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)] transition hover:scale-105 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-lavender active:scale-95'
+
+function isCurrent(prefixes: string[]) {
+  const path = window.location.pathname.replace(/\/$/, '') || '/'
+  return prefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`)) ? 'page' : undefined
+}
+
+/**
+ * Barre fixe en haut à droite, de gauche à droite : solde et présence du visiteur connecté,
+ * casino, collection des événements obtenus et compte du visiteur.
+ */
 export default function TopBar() {
+  const { balance, token } = useWallet()
+  const amount = token && balance !== undefined ? numberFormat.format(BigInt(balance)) : undefined
+
   return (
-    <div className="fixed right-4 top-4 z-30 flex items-center gap-3 sm:right-6 sm:top-6">
-      <button
-        type="button"
-        aria-label="Ma collection"
-        title="Ma collection"
-        className="grid size-12 place-items-center rounded-full bg-paper text-ink shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)] transition hover:scale-105 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-lavender active:scale-95"
+    <nav aria-label="Navigation principale" className="fixed right-4 top-4 z-30 flex items-center gap-2 sm:right-6 sm:top-6 sm:gap-3">
+      <WalletDock />
+
+      <Link
+        href="/casino"
+        aria-label={amount ? `Casino, solde ${amount} jetons` : 'Casino'}
+        aria-current={isCurrent(['/casino', '/cases'])}
+        title="Casino et caisses"
+        className="flex h-12 items-center gap-2 rounded-full bg-paper pl-2 pr-2 sm:pr-4 font-display text-sm font-semibold text-ink shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)] transition hover:scale-105 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-lavender active:scale-95 aria-[current=page]:ring-3 aria-[current=page]:ring-lavender"
+      >
+        <img src={tokens} alt="" width="32" height="32" className="size-8" />
+        <span aria-hidden="true" className="max-sm:sr-only">Casino</span>
+      </Link>
+
+      <Link
+        href="/account/collection"
+        aria-label="Collection"
+        aria-current={isCurrent(['/account/collection'])}
+        title="Ma collection d’événements"
+        className={`${round} bg-paper text-ink aria-[current=page]:ring-3 aria-[current=page]:ring-lavender`}
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2">
           <rect x="3.5" y="3.5" width="7" height="7" rx="2" />
@@ -14,21 +47,22 @@ export default function TopBar() {
           <rect x="3.5" y="13.5" width="7" height="7" rx="2" />
           <rect x="13.5" y="13.5" width="7" height="7" rx="2" fill="currentColor" />
         </svg>
-      </button>
+      </Link>
 
-      <button
-        type="button"
+      <Link
+        href="/account"
         aria-label="Mon compte"
+        aria-current={isCurrent(['/account']) && !isCurrent(['/account/collection']) ? 'page' : undefined}
         title="Mon compte"
-        className="size-12 overflow-hidden rounded-full bg-lavender ring-3 ring-paper shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)] transition hover:scale-105 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-lavender active:scale-95"
+        className={`${round} overflow-hidden bg-lavender ring-3 ring-paper`}
       >
         <DefaultAvatar />
-      </button>
-    </div>
+      </Link>
+    </nav>
   )
 }
 
-/** Photo de profil par défaut, en attendant le système de compte. */
+/** Photo de profil par défaut, en attendant le choix d’un avatar. */
 function DefaultAvatar() {
   return (
     <svg aria-hidden="true" viewBox="0 0 48 48" className="size-full">

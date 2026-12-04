@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
+import { RARITY_COLORS } from './types'
 import { EventArticle } from '../collection/EventDetails'
 import { useDuck } from '../hooks/useDuck'
 import { displayDate } from './museumFormat'
@@ -49,7 +51,8 @@ export function CaseOpeningAnimation({ opening, disabled, close }: {
   }
 
   return (
-    <section className="opened-event" data-reduced={disabled || systemReduced} aria-labelledby="case-result-title">
+    <section className="opened-event" data-reduced={disabled || systemReduced} aria-labelledby="case-result-title"
+      style={{ '--rarity': RARITY_COLORS[opening.event.rarity] } as CSSProperties}>
       <h2 id="case-result-title" ref={title} tabIndex={-1}>Nouvel événement obtenu</h2>
       <EventArticle event={opening.event} />
       <p>Obtenu le {displayDate.format(new Date(opening.created_at))} avec {opening.case.name}.</p>

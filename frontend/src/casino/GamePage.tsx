@@ -5,9 +5,11 @@ import { useDuck } from '../hooks/useDuck'
 import { Link } from '../navigation'
 import { useWallet } from '../wallet/useWallet'
 import { gameDetails } from './casinoApi'
-import type { Bet, GameAction, GameDetails } from './casinoApi'
+import type { Bet, GameAction, GameDetails, Round } from './casinoApi'
 import { GameVisual } from './GameVisual'
 import { gameError, useCasinoGame } from './useCasinoGame'
+import { WalletAmount } from '../cases/MuseumControls'
+import { SalonLayout } from '../salon/SalonLayout'
 
 type Artwork = { id: string; title: string; src: string }
 const actions: Record<string, { id: GameAction; label: string }[]> = {
@@ -35,51 +37,60 @@ export default function GamePage({ artwork }: { artwork: Artwork }) {
   }, [artwork.id, retry])
 
   return (
-    <main className="casino-gallery">
-      <div className="casino-gallery__content">
-        <Link className="casino-gallery__back" href="/casino">Retour au casino</Link>
-        <header className="casino-gallery__header">
-          <div>
-            <h1>{artwork.title}</h1>
-            {details && <p>{details.description}</p>}
-          </div>
-          <Link className="casino-gallery__back" href={artwork.id === 'plinko' ? '/casino/plinko/history' : '/casino/history'}>
-            {artwork.id === 'plinko' ? 'Mes parties de Plinko' : 'Historique personnel'}
-          </Link>
-        </header>
-        {error && <p role="alert">{error} <button type="button" className="casino-gallery__back"
-          onClick={() => { setError(''); setRetry((count) => count + 1) }}>Réessayer</button></p>}
-        {!details && !error && <p role="status">Chargement des règles…</p>}
-        {details && (
-          <>
-            <section className="mb-6" aria-labelledby="rules-title">
-              <h2 id="rules-title" className="mb-2 font-serif text-2xl">Règles et probabilités</h2>
-              <p>{details.rules}</p>
-              {details.combinations && (
-                <table className="mt-3 w-full max-w-lg text-left text-sm">
-                  <thead><tr className="border-b border-[#a68ab1]">
-                    <th scope="col" className="p-2">Combinaison</th>
-                    <th scope="col" className="p-2">Probabilité</th>
-                    <th scope="col" className="p-2">Retour brut</th>
-                  </tr></thead>
-                  <tbody>{details.combinations.map((row) => (
-                    <tr className="border-b border-[#554064]" key={row.label}>
-                      <th scope="row" className="p-2 font-normal">{row.label}</th>
-                      <td className="p-2">{row.probability}</td>
-                      <td className="p-2">{row.return}</td>
-                    </tr>
-                  ))}</tbody>
-                </table>
-              )}
-            </section>
-            {!ready && <p>Chargement de la session…</p>}
-            {ready && !token && <p className="mb-4"><Link className="casino-gallery__back" href="/">Se connecter au musée</Link> pour miser.</p>}
-            <GameTable key={userId} artwork={artwork} details={details} />
-          </>
-        )}
-      </div>
-    </main>
+    <SalonLayout
+      back={{ href: '/casino', label: 'Retour au casino' }}
+      eyebrow="Casino du musée"
+      title={artwork.title}
+      intro={details && <p>{details.description}</p>}
+      aside={<>
+        <WalletAmount />
+        <Link className="museum-button subtle" href={artwork.id === 'plinko' ? '/casino/plinko/history' : '/casino/history'}>
+          {artwork.id === 'plinko' ? 'Mes parties de Plinko' : 'Historique personnel'}
+        </Link>
+      </>}
+    >
+      {error && <p role="alert">{error} <button type="button" className="casino-gallery__back"
+        onClick={() => { setError(''); setRetry((count) => count + 1) }}>Réessayer</button></p>}
+      {!details && !error && <p role="status">Chargement des règles…</p>}
+      {details && (
+        <>
+          {!ready && <p>Chargement de la session…</p>}
+          {ready && !token && <p className="mb-4"><Link className="casino-gallery__back" href="/account">Se connecter au musée</Link> pour miser.</p>}
+          <GameTable key={userId} artwork={artwork} details={details} />
+          <section className="salon-panel game-rules mt-6" aria-labelledby="rules-title">
+            <h2 id="rules-title">Règles et probabilités</h2>
+            <p>{details.rules}</p>
+            {details.combinations && (
+              <table>
+                <thead><tr>
+                  <th scope="col">Combinaison</th>
+                  <th scope="col">Probabilité</th>
+                  <th scope="col">Retour brut</th>
+                </tr></thead>
+                <tbody>{details.combinations.map((row) => (
+                  <tr key={row.label}>
+                    <th scope="row" className="font-normal">{row.label}</th>
+                    <td>{row.probability}</td>
+                    <td>{row.return}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            )}
+          </section>
+        </>
+      )}
+    </SalonLayout>
   )
+}
+
+function submitLabel(isPlinko: boolean, balls: number, persistent: boolean) {
+  if (isPlinko) return balls === 1 ? 'Lancer la bille' : `Lancer ${balls} billes`
+  return persistent ? 'Démarrer la partie' : 'Jouer la mise'
+}
+
+function roundState(status: Round['status']) {
+  if (status === 'RUNNING') return 'Partie en cours.'
+  return status === 'EXPIRED' ? 'Partie expirée.' : 'Partie terminée.'
 }
 
 function GameTable({ artwork, details }: { artwork: Artwork; details: GameDetails }) {
@@ -128,9 +139,9 @@ function GameTable({ artwork, details }: { artwork: Artwork; details: GameDetail
   }
 
   return (
-    <div className="grid items-start gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <div className="game-layout">
       <div className="game-controls">
-        <form className="grid gap-4" onSubmit={submit}>
+        <form className="grid gap-5" onSubmit={submit}>
           <fieldset className="grid gap-3" disabled={!token || model.busy || model.checking || !!model.pending || playing}>
             <label className="grid gap-1">
               {isPlinko ? 'Mise par bille en jetons' : 'Mise en jetons'}
@@ -181,7 +192,7 @@ function GameTable({ artwork, details }: { artwork: Artwork; details: GameDetail
               )}
             </>}
           </fieldset>
-          <button type="submit" className="game-button" disabled={disabled}>{isPlinko ? (balls === 1 ? 'Lancer la bille' : `Lancer ${balls} billes`) : details.persistent ? 'Démarrer la partie' : 'Jouer la mise'}</button>
+          <button type="submit" className="game-button" disabled={disabled}>{submitLabel(isPlinko, balls, details.persistent)}</button>
         </form>
         {insufficient && <p className="mt-2">Solde insuffisant pour cette mise.</p>}
         {playing && <div className="mt-4 flex flex-wrap gap-2">
@@ -193,17 +204,17 @@ function GameTable({ artwork, details }: { artwork: Artwork; details: GameDetail
         {(model.checking || model.busy) && <p className="mt-2" role="status">Vérification de la partie…</p>}
         {model.error && <p className="mt-2" role="alert">{model.error}</p>}
         {model.pending && !model.busy && (
-          <button type="button" className="casino-gallery__back mt-2" onClick={model.retry}>Réessayer la même opération</button>
+          <button type="button" className="salon-text-button" onClick={model.retry}>Réessayer la même opération</button>
         )}
         {model.error && details.persistent && !model.pending && (
-          <button type="button" className="casino-gallery__back mt-2" onClick={model.reload}>Recharger l’état de la partie</button>
+          <button type="button" className="salon-text-button" onClick={model.reload}>Recharger l’état de la partie</button>
         )}
-        <label className="game-motion-control mt-4 flex items-center gap-2">
+        <label className="game-motion-control motion-option">
           <input type="checkbox" checked={motion} onChange={(event) => setMotion(event.target.checked)} /> Animations
         </label>
         {model.round && (
-          <p className="mt-4 border-t border-[#554064] pt-3" role="status">
-            {playing ? 'Partie en cours.' : model.round.status === 'EXPIRED' ? 'Partie expirée.' : 'Partie terminée.'}
+          <p className="game-result" role="status">
+            {roundState(model.round.status)}
             {' '}{playing ? `Mise débitée · ${model.round.stake} jetons` : `Variation du solde · ${model.round.payout - model.round.stake} jetons`}
           </p>
         )}

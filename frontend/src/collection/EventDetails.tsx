@@ -43,7 +43,7 @@ export function EventDetails({ event, close }: { event: CollectionEvent; close: 
     return () => element?.close()
   }, [])
   return (
-    <dialog ref={dialog} className="event-dialog museum-theme" aria-label={event.title} onCancel={close}>
+    <dialog ref={dialog} className="event-dialog" aria-label={event.title} onCancel={close}>
       <button className="museum-button subtle" type="button" onClick={close}>Fermer</button>
       <EventArticle event={event} />
       {event.unlocked_at && (
