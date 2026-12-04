@@ -13,7 +13,8 @@ export const LAST_YEAR = 2046
 export const PRESENT_YEAR = 2026
 
 const PLACEHOLDERS_PER_YEAR = 3
-const PLACEHOLDER_CATEGORIES = ['Science', 'Santé', 'Espace', 'Environnement', 'Culture']
+/** Thèmes des réussites ; chacun a son illustration dans CategoryArt. */
+export const CATEGORIES = ['Science', 'Santé', 'Espace', 'Environnement', 'Culture'] as const
 
 /** Années couvertes par le musée, de FIRST_YEAR à LAST_YEAR incluses. */
 export function museumYears(first = FIRST_YEAR, last = LAST_YEAR): number[] {
@@ -30,7 +31,7 @@ function placeholdersFor(year: number): Achievement[] {
     id: `${year}-${index + 1}`,
     year,
     title: `Réussite ${index + 1} de ${year}`,
-    category: PLACEHOLDER_CATEGORIES[(year + index) % PLACEHOLDER_CATEGORIES.length],
+    category: CATEGORIES[(year + index) % CATEGORIES.length],
     description: isFutureYear(year)
       ? 'Réussite à imaginer : les visiteurs proposeront la suite.'
       : 'Description à venir : la liste des événements est en cours de rédaction.',

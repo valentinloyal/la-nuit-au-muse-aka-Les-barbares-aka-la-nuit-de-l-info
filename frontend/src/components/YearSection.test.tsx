@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Achievement } from '../data/achievements'
-import YearSection, { clampIndex } from './YearSection'
+import { clampIndex } from '../lib/carousel'
+import YearSection from './YearSection'
 
 const items: Achievement[] = [
   { id: '2006-1', year: 2006, title: 'Première', description: 'Desc 1', category: 'Espace' },

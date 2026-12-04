@@ -1,11 +1,12 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import CategoryArt, { ART_CATEGORIES } from './CategoryArt'
+import { CATEGORIES } from '../data/achievements'
+import CategoryArt from './CategoryArt'
 
 afterEach(cleanup)
 
 describe('CategoryArt', () => {
-  it.each(ART_CATEGORIES)('dessine une scène pour %s', (category) => {
+  it.each(CATEGORIES)('dessine une scène pour %s', (category) => {
     const { container } = render(<CategoryArt category={category} />)
     const svg = container.querySelector('svg')
     expect(svg?.getAttribute('data-category')).toBe(category)

@@ -1,15 +1,11 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { isFutureYear, type Achievement } from '../data/achievements'
+import { clampIndex } from '../lib/carousel'
 import CategoryArt from './CategoryArt'
 
 type Props = {
   year: number
   items: Achievement[]
-}
-
-/** Borne un index entre la première et la dernière carte. */
-export function clampIndex(index: number, length: number): number {
-  return Math.min(length - 1, Math.max(0, index))
 }
 
 /**

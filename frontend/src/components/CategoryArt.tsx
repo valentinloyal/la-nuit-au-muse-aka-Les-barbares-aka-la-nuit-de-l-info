@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react'
 
 /** Illustrations dessinées pour chaque thème, en attendant les vraies photos des réussites. */
-export const ART_CATEGORIES = ['Science', 'Santé', 'Espace', 'Environnement', 'Culture'] as const
-
 const seeded = (n: number) => Array.from({ length: n }, (_, i) => ((i + 1) * 7919) % 997)
 
 function Space() {
