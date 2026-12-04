@@ -14,7 +14,7 @@ export function WalletAmount() {
   if (!ready) return <p role="status">Chargement du solde…</p>
   return token && balance !== undefined
     ? <p className="wallet-amount">Votre solde <TokenAmount amount={balance} /></p>
-    : <p>{token ? 'Solde indisponible' : <Link href="/">Connectez-vous pour ouvrir des caisses</Link>}</p>
+    : <p>{token ? 'Solde indisponible' : <Link className="salon-link" href="/account">Connectez-vous pour ouvrir des caisses</Link>}</p>
 }
 
 export function LoadState({ error, retry }: { error: unknown; retry: () => void }) {
