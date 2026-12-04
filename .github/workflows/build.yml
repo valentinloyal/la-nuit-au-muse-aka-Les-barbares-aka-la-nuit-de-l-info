@@ -9,6 +9,16 @@ jobs:
   build:
     name: Build and analyze
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: local-test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     permissions:
       contents: read
       id-token: write
@@ -16,20 +26,20 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           fetch-depth: 0  # Shallow clones should be disabled for a better relevancy of analysis
-      # This step should build, test and generate coverage reports
-      # - name: Build and test
-      #   run: <build + test + generate coverage reports>
 
       - name: Setup Node.js
         uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Test Frontend
         working-directory: ./frontend
         run: |
           npm ci --ignore-scripts
-          npm test -- --coverage
+          npm run lint
+          npm run test:coverage
+          npm run build
+          rm -rf dist
 
       - name: Setup Python
         uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
@@ -37,10 +47,12 @@ jobs:
           python-version: '3.12'
 
       - name: Test Backend
-        working-directory: ./backend
+        env:
+          TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          PYTHONPATH: backend
         run: |
-          pip install --only-binary=:all: --require-hashes -r requirements.lock
-          pytest --cov=. --cov-report=xml
+          pip install --only-binary=:all: --require-hashes -r backend/requirements.lock
+          pytest backend --cov=backend --cov-branch --cov-report=term-missing --cov-report=xml:backend/coverage.xml --cov-fail-under=80
 
       - name: Cache SonarQube packages
         uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
@@ -48,6 +60,7 @@ jobs:
           path: ~/.sonar/cache
           key: ${{ runner.os }}-sonar
           restore-keys: ${{ runner.os }}-sonar
+
       - uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad
         id: auth
 
@@ -57,7 +70,9 @@ jobs:
           args: >
             -Dsonar.organization=valentinloyal
             -Dsonar.projectKey=valentinloyal_la-nuit-au-muse-aka-Les-barbares-aka-la-nuit-de-l-info
+            -Dsonar.test.inclusions=**/*.test.tsx,**/*.test.ts,**/test_*.py,**/tests/**
             -Dsonar.python.version=3.12
             -Dsonar.sourceEncoding=UTF-8
+            -Dsonar.qualitygate.wait=true
             -Dsonar.javascript.lcov.reportPaths=frontend/coverage/lcov.info
             -Dsonar.python.coverage.reportPaths=backend/coverage.xml

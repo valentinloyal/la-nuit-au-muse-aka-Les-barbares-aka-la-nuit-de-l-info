@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="rim" x2="1" y2="1">
+      <stop stop-color="#fff2b6"/>
+      <stop offset="1" stop-color="#db8e50"/>
+    </linearGradient>
+    <path id="pocket" d="M64 64 58.2 27.5a37 37 0 0 1 11.6 0Z"/>
+    <radialGradient id="ball" cx=".35" cy=".25" r=".75">
+      <stop stop-color="#fffef0"/>
+      <stop offset="1" stop-color="#d4b8fa"/>
+    </radialGradient>
+  </defs>
+  <circle cx="64" cy="68" r="49" fill="#8d513e" stroke="#211730" stroke-width="3"/>
+  <circle cx="64" cy="62" r="49" fill="url(#rim)" stroke="#211730" stroke-width="3"/>
+  <circle cx="64" cy="62" r="42" fill="#5b3766" stroke="#9d6049" stroke-width="2"/>
+  <circle cx="64" cy="62" r="37" fill="#342442"/>
+  <g transform="translate(0 -2)" fill="#b95d7b">
+    <use href="#pocket" fill="#74cabb"/>
+    <use href="#pocket" transform="rotate(36 64 64)"/>
+    <use href="#pocket" transform="rotate(72 64 64)"/>
+    <use href="#pocket" transform="rotate(108 64 64)"/>
+    <use href="#pocket" transform="rotate(144 64 64)"/>
+    <use href="#pocket" transform="rotate(180 64 64)"/>
+    <use href="#pocket" transform="rotate(216 64 64)"/>
+    <use href="#pocket" transform="rotate(252 64 64)"/>
+    <use href="#pocket" transform="rotate(288 64 64)"/>
+    <use href="#pocket" transform="rotate(324 64 64)"/>
+  </g>
+  <circle cx="64" cy="62" r="22" fill="#68478b" stroke="#ffd484" stroke-width="2"/>
+  <path d="M52 62h24M64 50v24" stroke="#ffd484" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="64" cy="62" r="4" fill="#fff2b6"/>
+  <circle cx="88" cy="29" r="5.5" fill="url(#ball)" stroke="#211730" stroke-width="1.5"/>
+</svg>

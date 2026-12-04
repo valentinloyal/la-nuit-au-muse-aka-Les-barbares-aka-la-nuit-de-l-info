@@ -1,10 +1,55 @@
-import { useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { AccountPanel } from './AccountPanel'
+import { CasinoGallery } from './casino/CasinoGallery'
 import Sky from './components/Sky'
 import Timeline from './components/Timeline'
 import TopBar from './components/TopBar'
 import { achievements, FIRST_YEAR, LAST_YEAR } from './data/achievements'
+import { illustrations } from './casino/illustrations'
+import { Link } from './navigation'
+import { NavigationContext } from './navigationContext'
+import { supabase } from './supabase'
+import { WalletProvider } from './wallet/WalletProvider'
+
+const GamePage = lazy(() => import('./casino/GamePage'))
+const CasinoHistory = lazy(() => import('./casino/CasinoHistory'))
 
 export default function App() {
+  const [pathname, setPathname] = useState(window.location.pathname)
+
+  useEffect(() => {
+    function onNavigate() {
+      setPathname(window.location.pathname)
+    }
+    window.addEventListener('popstate', onNavigate)
+    return () => window.removeEventListener('popstate', onNavigate)
+  }, [])
+
+  function navigate(to: string) {
+    if (window.location.pathname === to) return
+    window.history.pushState(null, '', to)
+    setPathname(to)
+    window.scrollTo(0, 0)
+  }
+
+  const path = pathname.replace(/\/$/, '') || '/'
+  const artwork = illustrations.find(({ id }) => path === `/casino/${id}`)
+  let page = <Museum />
+  if (path === '/casino') page = <CasinoGallery />
+  else if (path === '/casino/history') page = <CasinoHistory />
+  else if (path === '/casino/plinko/history') page = <CasinoHistory game="plinko" />
+  else if (artwork) page = <GamePage key={artwork.id} artwork={artwork} />
+
+  return (
+    <NavigationContext.Provider value={navigate}>
+      <WalletProvider client={supabase}>
+        <Suspense fallback={<p className="p-8" role="status">Chargement…</p>}>{page}</Suspense>
+      </WalletProvider>
+    </NavigationContext.Provider>
+  )
+}
+
+function Museum() {
   const [status, setStatus] = useState('')
 
   async function checkApi() {
@@ -27,8 +72,7 @@ export default function App() {
       <header className="flex min-h-svh snap-start flex-col justify-end px-[max(5vw,20px)] pb-[12vh] pt-24 text-paper">
         <p className="font-display text-sm font-semibold text-lavender">Les Barbares · Nuit de l’Info 2026</p>
         <h1 className="mt-5 font-display text-[clamp(3.5rem,12vw,11rem)] font-extrabold leading-[0.86] tracking-[-0.055em]">
-          La Nuit
-          <br />
+          La Nuit <br />
           au Musée
         </h1>
         <p className="mt-8 max-w-2xl text-xl leading-relaxed text-paper/80 sm:text-2xl">
@@ -51,7 +95,10 @@ export default function App() {
       </main>
 
       <footer className="sky-text flex flex-wrap items-center justify-between gap-4 px-[max(5vw,20px)] py-12 font-display text-sm">
-        <p>Les Barbares · Nuit de l’Info 2026</p>
+        <div className="flex flex-wrap items-center gap-4">
+          <p>Les Barbares · Nuit de l’Info 2026</p>
+          <Link className="font-semibold underline underline-offset-4" href="/casino">Galerie du casino</Link>
+        </div>
         <div className="flex items-center gap-3">
           <p role="status">{status}</p>
           <button
@@ -63,6 +110,11 @@ export default function App() {
           </button>
         </div>
       </footer>
+      {supabase && (
+        <section aria-label="Compte" className="sky-text px-[max(5vw,20px)] pb-12">
+          <AccountPanel client={supabase} />
+        </section>
+      )}
     </div>
   )
 }

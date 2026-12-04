@@ -20,10 +20,13 @@ En développement, le proxy de `vite.config.ts` envoie les requêtes `/api` vers
 
 Les variables préfixées par `VITE_` sont accessibles dans le navigateur. Les identifiants privés restent dans le backend.
 
+Ouvre `/casino` depuis la page d’accueil pour consulter le catalogue et les règles. Les mises nécessitent un compte confirmé. La présence et le solde restent affichés pendant la navigation. [Guide du casino](../docs/CASINO.md)
+
 ## Vérifier et compiler
 
 ```bash
 npm run lint
+npm run test:coverage
 npm run build
 ```
 

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="sheet" x2="1" y2="1">
+      <stop stop-color="#fff7df"/>
+      <stop offset="1" stop-color="#e0c3ff"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#211730" stroke-width="3" stroke-linejoin="round">
+    <path d="m56 25 41 6 13 16-6 46-54-7Z" fill="url(#sheet)"/>
+    <path d="m97 31-2 15 15 1" fill="#bc98e8"/>
+    <path d="m64 52 24 3m-26 7 20 3m-21 7 13 2" fill="none" stroke="#8f6bb4" stroke-width="2" stroke-linecap="round"/>
+    <path d="m13 78 13-22 22-5 14 15 3 17-11 14-29-1Z" fill="#79cbbb"/>
+    <path d="m13 78 18 2 10-15 21 1m-21-1 7-14m-17 29-6 16m6-16 23 17" fill="none" stroke="#34736d" stroke-width="2"/>
+    <path d="M85 86c-4-17-2-26 0-30l6 23 14-18c1 6-1 15-12 29" fill="#fff1d2"/>
+    <path d="m88 83-6 13m8-11 9 9" fill="none" stroke="#211730" stroke-width="5"/>
+    <circle cx="78" cy="101" r="7" fill="#ed95a5"/>
+    <circle cx="100" cy="99" r="7" fill="#ed95a5"/>
+    <circle cx="89" cy="84" r="2.5" fill="#8b557f" stroke="none"/>
+  </g>
+  <path d="M30 25v14m-7-7h14m72-14v10m-5-5h10" stroke="#ffd484" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

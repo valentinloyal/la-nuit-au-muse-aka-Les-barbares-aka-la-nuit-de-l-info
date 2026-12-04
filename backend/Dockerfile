@@ -10,7 +10,8 @@ WORKDIR /app
 COPY requirements.lock ./
 RUN pip install --only-binary=:all: --require-hashes -r requirements.lock
 
-COPY main.py database.py ./
+COPY main.py database.py auth.py accounts_api.py activity_api.py wallet.py ./
+COPY casino/ ./casino/
 
 # Utilisateur sans privilèges, propriétaire du dossier monté depuis /data/nuit-de-l-info-val
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app \

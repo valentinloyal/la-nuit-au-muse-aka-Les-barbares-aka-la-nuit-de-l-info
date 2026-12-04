@@ -23,7 +23,7 @@ L’objectif est de proposer une expérience immersive, ludique, accessible et p
 
 Le site intègre un casino virtuel permettant aux visiteurs de gagner des jetons et de débloquer des objets de collection.
 
-Chaque utilisateur reçoit automatiquement cinq jetons par minute passée dans les espaces Casino et Collection.
+Chaque utilisateur connecté reçoit automatiquement dix jetons par minute de présence validée sur le site.
 
 Fonctionnalités attendues :
 
@@ -166,54 +166,7 @@ Ce système permet au musée d’évoluer continuellement selon l’imagination 
 
 ## 4. Casino virtuel
 
-Le casino constitue le principal espace ludique du site. Il permet aux utilisateurs de gagner des jetons, d’obtenir des objets de collection et de soutenir les événements futurs proposés par la communauté.
-
-### 4.1. Case Opening
-
-Un système d’ouverture de caisses inspiré de Counter-Strike.
-
-Les caisses contiennent différents objets de collection, répartis selon plusieurs niveaux de rareté :
-
-- Commun ;
-- Peu commun ;
-- Rare ;
-- Épique ;
-- Légendaire.
-
-Chaque ouverture déclenche une animation révélant l’objet obtenu. Les probabilités d’obtention sont consultables par les utilisateurs.
-
-### 4.2. Jeux de cartes
-
-Le casino propose plusieurs jeux de cartes classiques adaptés à une économie virtuelle.
-
-Jeux envisagés :
-
-- Blackjack ;
-- Poker ;
-- Autres mini-jeux de cartes.
-
-Les joueurs utilisent leurs jetons virtuels pour participer aux parties et tenter d’augmenter leur solde.
-
-### 4.3. Upgrader
-
-L’Upgrader permet aux utilisateurs de tenter de transformer un objet de leur collection en un objet de rareté ou de valeur virtuelle supérieure.
-
-La probabilité de réussite dépend de la valeur de l’objet engagé et de celle de l’objet souhaité.
-
-En cas de réussite, le joueur obtient le nouvel objet. En cas d’échec, l’objet engagé est perdu.
-
-Les probabilités sont affichées avant chaque tentative.
-
-### 4.4. Roue de la fortune
-
-Une roue interactive permet aux utilisateurs de tenter de remporter différentes récompenses :
-
-- Jetons ;
-- Objets de collection ;
-- Caisses ;
-- Bonus virtuels.
-
-La roue dispose d’une animation de rotation et d’un système de récompenses aléatoires.
+Le casino utilise le portefeuille du musée et contient neuf jeux solo. Les jeux modernes sont Dice, Coin Flip, Plinko, Crash, Slots et Pierre, feuille, ciseaux. Les jeux classiques sont Blackjack, Roulette et Craps. Les mises et les gains utilisent des jetons fictifs. [Règles, probabilités et fonctionnement](docs/CASINO.md)
 
 ## 5. Système de collection
 
@@ -238,15 +191,13 @@ Le système de jetons relie les différentes fonctionnalités de la plateforme.
 
 ### Obtention des jetons
 
-- Temps passé dans les espaces Casino et Collection : cinq jetons par minute ;
-- Victoires aux mini-jeux ;
-- Récompenses de la roue de la fortune.
+- Présence validée sur les pages du musée, à raison de dix jetons par minute.
+- Gains aux jeux du casino.
 
 ### Utilisation des jetons
 
-- Participation aux mini-jeux ;
-- Ouverture de caisses ;
-- Obtention d’objets de collection ;
+- Mises aux jeux du casino.
+- Obtention d’objets de collection.
 - Soutien aux propositions d’événements futurs.
 
 Toutes les transactions doivent être validées côté serveur afin d’empêcher la modification frauduleuse des soldes depuis le navigateur.
@@ -302,18 +253,13 @@ La mascotte et son chatbot restent accessibles depuis les différentes pages du 
 - Mascotte interactive ;
 - Chatbot intégré ;
 - Animation de chargement Coffee Loading ;
-- Casino fonctionnel avec au moins un mini-jeu ;
+- Casino solo avec neuf jeux ;
 - Système de collection ;
-- Récompense automatique de cinq jetons par minute ;
+- Récompense automatique de dix jetons par minute validée ;
 - Accessibilité et responsive design.
 
 ### P2 — Fonctionnalités supplémentaires
 
-- Blackjack ;
-- Poker ;
-- Case Opening avancé ;
-- Upgrader ;
-- Roue de la fortune ;
 - Statistiques personnelles ;
 - Animations supplémentaires ;
 - Enrichissement des collections.

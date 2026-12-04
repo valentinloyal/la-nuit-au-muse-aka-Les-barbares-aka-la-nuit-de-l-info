@@ -15,4 +15,8 @@ def test_get_supabase_creates_and_reuses_client(monkeypatch, request):
 
     assert database.get_supabase() is sentinel.supabase_client
     assert database.get_supabase() is sentinel.supabase_client
-    create_client.assert_called_once_with("https://museum.example", "test-key")
+    create_client.assert_called_once()
+    url, key, options = create_client.call_args.args
+    assert (url, key) == ("https://museum.example", "test-key")
+    assert options.auto_refresh_token is False
+    assert options.persist_session is False
