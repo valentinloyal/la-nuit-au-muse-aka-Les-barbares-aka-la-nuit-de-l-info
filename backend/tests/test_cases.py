@@ -94,6 +94,21 @@ def test_public_timeline_reads_every_page_without_collection_metadata(api, monke
     ]
 
 
+def test_public_sources_use_only_historical_catalogue_metadata(api):
+    client, db = api
+    sources = [{"title": "Archives du musée", "url": "https://example.org/archives"}]
+    db.data = {"items": [{**ITEM, "id": "archives", "year": 2006, "is_future": False, "sources": sources}], "total": 1}
+
+    response = client.get("/api/events/sources")
+
+    assert response.status_code == 200
+    assert response.json() == [{"id": "archives", "title": ITEM["title"], "year": 2006, "sources": sources}]
+    assert db.calls == [("museum_collection", {"p_user_id": None, "p_filters": {
+        "catalogue": True, "page": 1, "limit": 100, "year_from": 2006,
+        "year_to": 2026, "is_future": False, "sort": "year_asc",
+    }})]
+
+
 def test_public_cases_show_renormalized_probabilities(api):
     client, db = api
     db.data = [{**status(), "id": key, "price": price} for key, price in
