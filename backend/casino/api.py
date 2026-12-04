@@ -36,10 +36,17 @@ class History(BaseModel):
 
 def metadata(game: GameId) -> dict:
     item = GAMES[game]
-    return {
+    data = {
         "id": game, "name": item.name, "category": item.category, "description": item.description,
         "rules": item.rules, "persistent": item.persistent,
     }
+    if game == "slots":
+        data["combinations"] = [
+            {"label": "Trois identiques", "probability": "3/27", "return": "5×"},
+            {"label": "Exactement deux identiques", "probability": "18/27", "return": "1×"},
+            {"label": "Tous différents", "probability": "6/27", "return": "0×"},
+        ]
+    return data
 
 
 @router.get("/games")
@@ -183,8 +190,11 @@ def history(
     account: CurrentAccount, database: Database,
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
     cursor: Annotated[str | None, Query(max_length=80)] = None,
+    game: GameId | None = None,
 ):
     query = database.table("casino_rounds").select(PUBLIC_COLUMNS).eq("user_id", str(account.id))
+    if game:
+        query = query.eq("game", game)
     if cursor:
         timestamp, id = parse_history_cursor(cursor)
         date = timestamp.isoformat()

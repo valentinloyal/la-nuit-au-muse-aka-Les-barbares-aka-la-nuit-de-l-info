@@ -1,26 +1,7 @@
 import { useState } from 'react'
-import blackjack from '../assets/casino/blackjack.svg'
-import coinFlip from '../assets/casino/coin-flip.svg'
-import craps from '../assets/casino/craps.svg'
-import crash from '../assets/casino/crash.svg'
-import dice from '../assets/casino/dice.svg'
-import plinko from '../assets/casino/plinko.svg'
-import rockPaperScissors from '../assets/casino/rock-paper-scissors.svg'
-import roulette from '../assets/casino/roulette.svg'
-import slots from '../assets/casino/slots.svg'
+import { Link } from '../navigation'
+import { illustrations } from './illustrations'
 import './CasinoGallery.css'
-
-const illustrations = [
-  { id: 'dice', title: 'Dice', caption: 'Dé à six faces', src: dice },
-  { id: 'coin-flip', title: 'Coin Flip', caption: 'Pièce de monnaie', src: coinFlip },
-  { id: 'plinko', title: 'Plinko', caption: 'Bille et plateau à picots', src: plinko },
-  { id: 'crash', title: 'Crash', caption: 'Fusée', src: crash },
-  { id: 'slots', title: 'Slots', caption: 'Étoile, gemme et cœur', src: slots },
-  { id: 'blackjack', title: 'Blackjack', caption: 'Cartes à jouer', src: blackjack },
-  { id: 'roulette', title: 'Roulette', caption: 'Roue et bille', src: roulette },
-  { id: 'rock-paper-scissors', title: 'Pierre, feuille, ciseaux', caption: 'Pierre, feuille et paire de ciseaux', src: rockPaperScissors },
-  { id: 'craps', title: 'Craps', caption: 'Paire de dés de casino', src: craps },
-]
 
 export function CasinoGallery() {
   const [preview, setPreview] = useState(0)
@@ -28,11 +9,15 @@ export function CasinoGallery() {
   return (
     <main className="casino-gallery">
       <div className="casino-gallery__content">
-        <a className="casino-gallery__back" href="/">Retour au musée</a>
+        <Link className="casino-gallery__back" href="/">Retour au musée</Link>
         <header className="casino-gallery__header">
           <div>
             <h1>Casino du musée</h1>
-            <p>Galerie des illustrations des neuf jeux</p>
+            <p>Neuf jeux solo avec les jetons fictifs du musée.</p>
+            <nav className="mt-4 flex flex-wrap gap-4" aria-label="Casino">
+              <Link className="casino-gallery__back" href="/casino/history">Historique personnel</Link>
+              <a className="casino-gallery__back" href="#regles">Règles générales</a>
+            </nav>
           </div>
           <button type="button" className="casino-gallery__play" onClick={() => setPreview((count) => count + 1)}>
             Animer les illustrations
@@ -40,7 +25,7 @@ export function CasinoGallery() {
         </header>
 
         <ul className="casino-gallery__grid" role="list">
-          {illustrations.map(({ id, title, caption, src }) => (
+          {illustrations.map(({ id, title, caption, category, src }) => (
             <li className="casino-gallery__card" key={id}>
               <div className="casino-gallery__artwork" data-game={id}>
                 <img
@@ -53,12 +38,17 @@ export function CasinoGallery() {
                 />
               </div>
               <div className="casino-gallery__caption">
-                <h2>{title}</h2>
+                <span className="text-xs capitalize">{category}</span>
+                <h2><Link className="casino-gallery__back" href={`/casino/${id}`}>{title}</Link></h2>
                 <p>{caption}</p>
               </div>
             </li>
           ))}
         </ul>
+        <section id="regles" className="mt-8 border-t border-[#554064] pt-5">
+          <h2 className="mb-2 font-serif text-2xl">Règles générales</h2>
+          <p>Les jeux utilisent les jetons fictifs de votre compte. Le serveur fixe les résultats et chaque fiche indique les probabilités avant la mise.</p>
+        </section>
       </div>
     </main>
   )

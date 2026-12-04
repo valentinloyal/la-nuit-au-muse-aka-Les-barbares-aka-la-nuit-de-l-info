@@ -64,3 +64,14 @@ describe('Tester l’API', () => {
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('API inaccessible'))
   })
 })
+
+it('navigue vers la galerie puis revient au musée via l’historique', async () => {
+  render(<App />)
+  fireEvent.click(screen.getByRole('link', { name: 'Galerie du casino' }))
+  expect(window.location.pathname).toBe('/casino')
+  expect(screen.getByRole('heading', { name: 'Casino du musée' })).toBeDefined()
+  expect(screen.getByRole('link', { name: 'Plinko' }).getAttribute('href')).toBe('/casino/plinko')
+  window.history.replaceState(null, '', '/')
+  fireEvent(window, new PopStateEvent('popstate'))
+  expect(screen.getByRole('heading', { name: 'La Nuit au Musée' })).toBeDefined()
+})

@@ -175,3 +175,105 @@
   from { transform: rotate(-1turn); }
   to { transform: rotate(0); }
 }
+
+.game-controls {
+  display: grid;
+  padding: 1.15rem;
+  border: 1px solid #554064;
+  border-radius: .75rem;
+  background: #20172d;
+}
+
+.game-input,
+.game-pocket {
+  min-width: 0;
+  border: 1px solid #a68ab1;
+  border-radius: .4rem;
+  padding: .45rem;
+  background: #2f203c;
+  color: #fff3e0;
+}
+
+.game-pocket[aria-pressed="true"],
+.game-button {
+  border-radius: .4rem;
+  background: #ffd484;
+  color: #211730;
+  font-weight: 650;
+}
+
+.game-button {
+  padding: .55rem .85rem;
+  cursor: pointer;
+}
+
+.game-button:disabled {
+  opacity: .6;
+  cursor: default;
+}
+
+.game-stage {
+  min-height: 19rem;
+  border: 1px solid #554064;
+  border-radius: .75rem;
+}
+
+.dice-marker {
+  --marker-radius: .6rem;
+  position: absolute;
+  top: 50%;
+  left: var(--position);
+  width: calc(2 * var(--marker-radius));
+  height: calc(2 * var(--marker-radius));
+  border-radius: 50%;
+  background: #ffd484;
+  transform: translate(-50%, -50%);
+}
+
+.game-coin {
+  display: grid;
+  transform: rotateY(var(--face));
+  transform-style: preserve-3d;
+}
+
+.game-coin img { grid-area: 1 / 1; backface-visibility: hidden; }
+.game-coin__reverse { transform: rotateY(180deg); }
+.plinko-ball { offset-distance: 100%; }
+.roulette-wheel { transform: rotate(var(--rotation)); }
+.roulette-wheel, .roulette-ball { transform-origin: 120px 120px; }
+.game-reel { padding: .65rem; overflow: hidden; border-radius: .5rem; background: #211730; text-align: center; }
+.game-card { padding: .8rem .55rem; border-radius: .35rem; background: #fff3e0; color: #45265c; font-weight: 700; }
+.game-card--hidden { color: #dbc2ff; background: #68478b; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .game-coin { animation: game-coin .65s ease-out; }
+  .dice-marker { animation: dice-marker .55s ease-out; }
+  .plinko-ball { animation: plinko-fall .9s linear; }
+  .crash-rocket { transition: transform .48s linear; }
+  .roulette-wheel { animation: roulette-wheel .9s cubic-bezier(.15, .55, .25, 1); }
+  .roulette-ball { animation: roulette-ball .85s ease-out; }
+  .game-reel__symbol { animation: reel-stop .52s ease-out both; }
+  .game-card { animation: card-deal .42s ease-out both; }
+  .game-choice { animation: casino-reveal .55s ease-out both; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-motion-control { display: none; }
+}
+
+.game-stage--still *,
+.game-stage--still .casino-gallery__animated {
+  animation: none;
+  transition: none;
+}
+
+@keyframes game-coin { from { transform: rotateY(calc(var(--face) - 2turn)); } }
+@keyframes dice-marker { from { left: 0; } }
+@keyframes plinko-fall { from { offset-distance: 0%; } }
+@keyframes roulette-wheel { from { transform: rotate(calc(var(--rotation) - 2turn)); } }
+@keyframes roulette-ball { from { transform: rotate(1.5turn); } }
+@keyframes reel-stop {
+  0% { opacity: 0; transform: translateY(-100%); }
+  70% { opacity: 1; transform: translateY(10%); }
+}
+@keyframes card-deal { from { opacity: 0; transform: translateX(-1.5rem) rotateY(-100deg); } }
