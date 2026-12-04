@@ -87,8 +87,15 @@ as $$
         order by position
         offset ((p_filters->>'page')::bigint - 1) * (p_filters->>'limit')::bigint
         limit (p_filters->>'limit')::integer
+    ), owned_cases as (
+        select distinct on (o.case_id) o.case_id, o.case_at_opening->>'name' as name
+        from public.case_openings o where o.user_id = p_user_id
+        order by o.case_id, o.created_at desc, o.id desc
     )
-    select jsonb_build_object('total', (select count(*) from filtered), 'items', coalesce((
+    select jsonb_build_object(
+        'cases', coalesce((select jsonb_agg(jsonb_build_object('id', case_id, 'name', name)
+            order by name, case_id) from owned_cases), '[]'::jsonb),
+        'total', (select count(*) from filtered), 'items', coalesce((
         select jsonb_agg(public.case_opening_json(o) order by position) from page
     ), '[]'::jsonb));
 $$;

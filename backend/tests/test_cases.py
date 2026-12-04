@@ -137,7 +137,7 @@ def test_private_reads_use_authenticated_account_and_filtered_queries(api):
     }})
     assert client.get("/api/collection?year_from=2046&year_to=2027").status_code == 422
 
-    db.data = {"items": [OPENING], "total": 1}
+    db.data = {"items": [OPENING], "total": 1, "cases": [{"id": "discovery", "name": "Discovery Case"}]}
     assert client.get("/api/cases/openings?rarity=rare&case_id=discovery&sort=oldest").status_code == 200
     assert db.calls[-1][0] == "museum_openings"
     db.data = OPENING
@@ -152,7 +152,7 @@ def test_private_reads_use_authenticated_account_and_filtered_queries(api):
     assert client.get(f"/api/cases/openings/{KEY}").status_code == 404
 
 
-def test_invalid_bearer_is_not_treated_as_anonymous(api, monkeypatch):
+def test_verified_bearer_personalizes_public_cases(api, monkeypatch):
     client, db = api
     assert bearer.auto_error is False
     monkeypatch.setattr("cases.api.current_account", lambda _: Account(USER, None))

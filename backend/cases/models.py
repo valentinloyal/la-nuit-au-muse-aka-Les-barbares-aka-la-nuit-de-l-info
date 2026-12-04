@@ -98,6 +98,15 @@ class Page(BaseModel, Generic[Item]):
     total: int
 
 
+class CaseName(BaseModel):
+    id: str
+    name: str
+
+
+class HistoryPage(Page[Opening]):
+    cases: list[CaseName]
+
+
 class Pagination(BaseModel):
     page: int = Field(default=1, ge=1, le=1_000_000)
     limit: int = Field(default=24, ge=1, le=100)

@@ -8,7 +8,7 @@ from auth import CurrentAccount, bearer, current_account
 
 from .models import (
     CaseOdds, CaseStatus, CollectionEvent, CollectionFilters, CollectionStats,
-    HistoryFilters, Opening, OpenRequest, Page,
+    HistoryFilters, HistoryPage, Opening, OpenRequest, Page,
 )
 from .repository import CaseRepository
 from .service import case_probabilities, required
@@ -38,7 +38,7 @@ def list_cases(user: OptionalUser, repo: Repository):
     return [case_probabilities(status) for status in repo.read("case_list", user)]
 
 
-@cases.get("/openings", response_model=Page[Opening])
+@cases.get("/openings", response_model=HistoryPage)
 def history(account: CurrentAccount, repo: Repository, filters: Annotated[HistoryFilters, Query()]):
     return repo.read("museum_openings", account.id, p_filters=filters.model_dump(exclude_none=True))
 

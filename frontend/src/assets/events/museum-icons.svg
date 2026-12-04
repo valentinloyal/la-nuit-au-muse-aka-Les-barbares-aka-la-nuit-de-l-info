@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="collection" viewBox="0 0 24 24">
+    <rect x="7" y="3" width="13" height="16" rx="2"/><path d="M4 7v12a3 3 0 0 0 3 3h10M10 8h7m-7 4h7m-7 4h4"/>
+  </symbol>
+  <symbol id="search" viewBox="0 0 24 24">
+    <circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/>
+  </symbol>
+  <symbol id="filter" viewBox="0 0 24 24">
+    <path d="M4 7h16M7 12h10m-7 5h4"/>
+  </symbol>
+  <symbol id="history" viewBox="0 0 24 24">
+    <path d="M4 19h16M6 17V9m4 8V9m4 8V9m4 8V9M4 8h16l-8-5z"/>
+  </symbol>
+  <symbol id="future" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="3" transform="rotate(-35 12 12)"/>
+  </symbol>
+  <symbol id="rarity" viewBox="0 0 24 24">
+    <path d="m12 3 6 6-6 12L6 9zM6 9h12"/>
+  </symbol>
+</svg>
