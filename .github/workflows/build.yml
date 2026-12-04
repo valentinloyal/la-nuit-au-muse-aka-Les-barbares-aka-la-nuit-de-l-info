@@ -71,6 +71,5 @@ jobs:
             -Dsonar.python.version=3.12
             -Dsonar.sourceEncoding=UTF-8
             -Dsonar.qualitygate.wait=true
-            -Dsonar.coverage.exclusions=backend/tests/**/*.py,frontend/src/**/*.test.ts,frontend/src/**/*.test.tsx
             -Dsonar.javascript.lcov.reportPaths=frontend/coverage/lcov.info
             -Dsonar.python.coverage.reportPaths=backend/coverage.xml
