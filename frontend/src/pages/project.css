@@ -91,7 +91,7 @@
 @media (min-width: 38rem) { .team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 52rem) {
   .challenge-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .challenge-stats dl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .challenge-stats dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 62rem) { .team-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 

@@ -28,7 +28,7 @@
     {
       "organizer": "Toyota Motor Manufacturing France",
       "description": "Mettre en place une démarche de qualité logicielle et d’intégration continue.",
-      "solution": "Le dépôt contient les workflows de build, de tests et d’analyse Sonar. La protection de la branche et le résultat du Quality Gate restent à confirmer.",
+      "solution": "Le dépôt contient les workflows de build, de tests et d’analyse Sonar.",
       "logo": "",
       "banner": "",
       "officialUrl": "https://www.nuitdelinfo.com/defis/01a22d66-47a5-78af-bc8f-61b1e59273e3",
@@ -47,7 +47,7 @@
       ],
       "id": "toyota-tps",
       "name": "Toyota TPS",
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "organizer": "CESI Arras",

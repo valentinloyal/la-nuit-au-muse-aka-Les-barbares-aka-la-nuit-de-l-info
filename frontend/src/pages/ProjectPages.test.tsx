@@ -5,9 +5,15 @@ import { ChallengeCard } from '../components/challenges/ChallengeCard'
 import { ExternalFonts } from '../components/layout/ExternalFonts'
 import { setExternalFonts } from '../lib/fontPreference'
 import { emailUrl, localUrl } from '../lib/siteLinks'
+import type { SiteConfig } from '../types/site'
 import ChallengesPage from './ChallengesPage'
 import InfoPage from './InfoPage'
 import TeamPage from './TeamPage'
+
+vi.mock('../data/site.json', async (importOriginal) => {
+  const { default: site } = await importOriginal<{ default: SiteConfig }>()
+  return { default: { ...site, legal: {}, links: { ...site.links, contactEmail: '' } } }
+})
 
 afterEach(() => {
   cleanup()
@@ -51,16 +57,17 @@ it('affiche les cinq défis, leurs statuts, leur progression et les filtres', ()
   render(<ChallengesPage />)
   expect(screen.getAllByRole('article')).toHaveLength(5)
   const stats = within(screen.getByRole('region', { name: 'Progression des défis' }))
-  expect(stats.getByRole('progressbar').getAttribute('value')).toBe('40')
+  expect(stats.getByRole('progressbar').getAttribute('value')).toBe('60')
   expect(stats.getByText('5')).toBeTruthy()
-  expect(stats.getByText('Terminés')).toBeTruthy()
+  expect(stats.getByText('Réalisés')).toBeTruthy()
+  expect(screen.queryByText('En cours')).toBeNull()
 
-  const filter = screen.getByRole('button', { name: 'En cours' })
+  const filter = screen.getByRole('button', { name: 'Réalisé' })
   fireEvent.click(filter)
   expect(filter.getAttribute('aria-pressed')).toBe('true')
-  expect(screen.getAllByRole('article')).toHaveLength(1)
-  expect(within(screen.getByRole('article')).getByText('En cours')).toBeTruthy()
-  expect(screen.getByRole('heading', { name: 'Toyota TPS' })).toBeTruthy()
+  expect(screen.getAllByRole('article')).toHaveLength(3)
+  const toyota = screen.getByRole('heading', { name: 'Toyota TPS' }).closest('article')!
+  expect(within(toyota).getByText('Réalisé')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'À faire' }))
   expect(screen.getAllByRole('article')).toHaveLength(2)
   const chatbot = within(screen.getAllByRole('article')[0])
@@ -68,13 +75,14 @@ it('affiche les cinq défis, leurs statuts, leur progression et les filtres', ()
   expect(chatbot.queryByText('Notre solution')).toBeNull()
   expect(chatbot.queryByRole('link', { name: 'Démonstration' })).toBeNull()
   expect(chatbot.getByRole('link', { name: 'Défi officiel' }).getAttribute('rel')).toBe('noopener noreferrer')
-  fireEvent.click(screen.getByRole('button', { name: 'Terminé' }))
-  expect(screen.getAllByRole('article')).toHaveLength(2)
 })
 
-it('gère une liste vide et ignore les URL de carte invalides', () => {
-  const { rerender } = render(<ChallengesPage challenges={[]} />)
+it('masque les défis en cours et ignore les URL de carte invalides', () => {
+  const { rerender } = render(<ChallengesPage challenges={[
+    { id: 'ongoing', name: 'Défi en développement', description: 'Un défi.', status: 'in_progress' },
+  ]} />)
   expect(screen.getByRole('progressbar').getAttribute('value')).toBe('0')
+  expect(screen.queryByRole('heading', { name: 'Défi en développement' })).toBeNull()
   expect(screen.getByText('Aucun défi pour ce statut.')).toBeTruthy()
   rerender(<ChallengeCard challenge={{
     id: 'sample', name: 'Exemple', description: 'Un défi.', status: 'not_started',

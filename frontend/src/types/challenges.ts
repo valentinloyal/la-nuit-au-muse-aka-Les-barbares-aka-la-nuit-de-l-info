@@ -3,7 +3,7 @@ export type ChallengeStatus = 'not_started' | 'in_progress' | 'completed'
 export const challengeLabels: Record<ChallengeStatus, string> = {
   not_started: 'À faire',
   in_progress: 'En cours',
-  completed: 'Terminé',
+  completed: 'Réalisé',
 }
 
 export interface Challenge {
