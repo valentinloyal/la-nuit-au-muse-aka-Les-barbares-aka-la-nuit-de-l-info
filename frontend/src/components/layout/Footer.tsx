@@ -38,12 +38,12 @@ function ApiStatus() {
   return <div className="footer-diagnostics"><button type="button" onClick={check}>Tester l’API</button><span role="status">{status}</span></div>
 }
 
-export function Footer({ diagnostics }: { diagnostics: boolean }) {
+export function Footer({ museum }: { museum: boolean }) {
   const github = safeUrl(site.links.github)
   const eventUrl = safeUrl(site.event.url)
 
   return (
-    <footer className="site-footer">
+    <footer id="pied-de-page" tabIndex={-1} className={museum ? 'site-footer snap-start' : 'site-footer'}>
       <div className="footer-inner">
         <div className="footer-columns">
           <section aria-label={site.name} className="footer-brand">
@@ -87,7 +87,7 @@ export function Footer({ diagnostics }: { diagnostics: boolean }) {
               document.querySelector<HTMLElement>('.site-content h1')?.focus({ preventScroll: true })
               window.scrollTo({ top: 0 })
             }}><ProjectIcon name="up" /> Retour en haut de page</button>
-            {diagnostics && <ApiStatus />}
+            {museum && <ApiStatus />}
           </div>
         </div>
       </div>

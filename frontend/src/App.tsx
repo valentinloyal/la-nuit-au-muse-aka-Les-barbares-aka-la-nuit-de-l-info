@@ -84,7 +84,7 @@ export default function App() {
             <div className="site-content">
               <Suspense fallback={<p className="p-8 text-paper" role="status">Chargement…</p>}>{page}</Suspense>
             </div>
-            <Footer diagnostics={path === '/'} />
+            <Footer museum={path === '/'} />
           </div>
         </DuckProvider>
       </WalletProvider>
@@ -139,6 +139,9 @@ function Museum() {
     if (Array.isArray(events) && /^#annee-\d{4}$/.test(hash)) {
       document.getElementById(hash.slice(1))?.scrollIntoView?.()
     }
+    if (events !== null && hash === '#pied-de-page') {
+      document.getElementById('pied-de-page')?.scrollIntoView?.({ behavior: 'instant' })
+    }
   }, [events])
 
   return (
@@ -162,6 +165,9 @@ function Museum() {
             className="rounded-full bg-paper px-8 py-4 font-display text-base font-semibold text-ink transition hover:scale-[1.03] active:scale-[0.98]"
           >
             Entrer au musée
+          </a>
+          <a href="#pied-de-page" className="font-display text-sm font-semibold text-paper underline underline-offset-4 hover:text-lavender">
+            Pied de page
           </a>
           <p className="font-display text-sm text-paper/70">Faites défiler vers le bas, glissez vers la droite</p>
         </div>

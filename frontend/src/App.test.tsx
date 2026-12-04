@@ -196,6 +196,15 @@ it('garde le footer sur les pages du projet et rejoint la frise sans recharger M
   expect(container.querySelector('.duck-avatar')).toBe(avatar)
 })
 
+it('donne accès au footer du musée depuis l’accueil et après la dernière année', async () => {
+  render(<App />)
+  const shortcut = screen.getByRole('link', { name: 'Pied de page' })
+  const footer = screen.getByRole('contentinfo')
+  expect(shortcut.getAttribute('href')).toBe(`#${footer.id}`)
+  const lastYear = await screen.findByRole('region', { name: '2046' })
+  expect(lastYear.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
 it('ouvre le formulaire de connexion existant depuis Ma collection en tant que visiteur', async () => {
   render(<App />)
   fireEvent.click(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Ma collection' }))
