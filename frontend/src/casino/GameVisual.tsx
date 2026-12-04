@@ -32,7 +32,7 @@ function DiceFace({ value }: { value: number }) {
   </svg>
 }
 
-function Symbol({ name }: { name: string }) {
+function CasinoSymbol({ name }: { name: string }) {
   return <svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
     {name === 'étoile' && <path d="m28 3 6 16 17 2-13 12 4 17-14-9-15 9 4-17L4 21l17-2Z" fill="#ffd484" />}
     {name === 'gemme' && <path d="M12 12h32l8 13-24 25L4 25Z M4 25h48 M19 12l9 38 9-38" fill="#79cbbb" stroke="#244b48" strokeWidth="2" />}
@@ -203,7 +203,7 @@ export function GameVisual({ game, round, artwork, motion }: {
       {words(result.reels).map((name, index) => (
         <div className="game-reel" key={index}>
           <div className="game-reel__symbol" style={{ animationDelay: `${index * 130}ms` }}>
-            <Symbol name={name} /><p className="capitalize">{name}</p>
+            <CasinoSymbol name={name} /><p className="capitalize">{name}</p>
           </div>
         </div>
       ))}
@@ -215,8 +215,8 @@ export function GameVisual({ game, round, artwork, motion }: {
     </div>
   } else if (game === 'rock-paper-scissors') {
     visual = <div className="flex flex-wrap justify-center gap-6 text-center">
-      <div className="game-choice"><p>Vous</p><Symbol name={String(result.player)} /><p>{String(result.player)}</p></div>
-      <div className="game-choice"><p>Musée</p><Symbol name={String(result.opponent)} /><p>{String(result.opponent)}</p></div>
+      <div className="game-choice"><p>Vous</p><CasinoSymbol name={String(result.player)} /><p>{String(result.player)}</p></div>
+      <div className="game-choice"><p>Musée</p><CasinoSymbol name={String(result.opponent)} /><p>{String(result.opponent)}</p></div>
     </div>
   } else {
     visual = <div className="text-center">

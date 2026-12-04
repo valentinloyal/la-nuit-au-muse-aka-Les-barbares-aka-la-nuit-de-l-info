@@ -66,6 +66,10 @@ Les suites par défaut tournent sans serveur ni identifiants Supabase. Elles cou
 
 La page `/casino` donne accès à neuf jeux solo en jetons fictifs. [Règles et démarrage](docs/CASINO.md)
 
+## Caisses et collection
+
+La page `/cases` présente trois caisses à ouvrir avec les jetons fictifs du portefeuille. Chaque ouverture révèle un événement du catalogue Supabase. **Ma collection** et **Historique des ouvertures** sont accessibles depuis le compte. Le déploiement nécessite les deux migrations de collection sur une instance contenant déjà `public.events`. [Règles, migrations et tests](docs/CASE_OPENING.md) · [Contrat API](docs/CASE_OPENING_API.md) · [Licences graphiques](docs/ASSET_LICENSES.md)
+
 ## Déploiement avec Docker
 
 Le fichier `docker-compose.yml` lance deux conteneurs.

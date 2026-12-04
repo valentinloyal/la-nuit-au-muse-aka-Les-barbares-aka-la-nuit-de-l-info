@@ -1,7 +1,12 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
+import { Link } from './navigation'
 import { WalletPanel } from './WalletPanel'
+
+const CollectionTab = lazy(() => import('./collection/CollectionTab'))
+const CaseHistoryTab = lazy(() => import('./collection/CaseHistoryTab'))
+export type AccountTab = 'wallet' | 'collection' | 'openings'
 
 type Mode = 'signin' | 'signup' | 'forgot' | 'recovery'
 
@@ -14,7 +19,7 @@ const actionLabels = {
   recovery: 'Enregistrer le mot de passe',
 }
 
-export function AccountPanel({ client }: { client: SupabaseClient }) {
+export function AccountPanel({ client, tab = 'wallet' }: { client: SupabaseClient; tab?: AccountTab }) {
   const [session, setSession] = useState<Session | null>(null)
   const [mode, setMode] = useState<Mode>('signin')
   const [ready, setReady] = useState(false)
@@ -36,7 +41,7 @@ export function AccountPanel({ client }: { client: SupabaseClient }) {
     const form = new FormData(event.currentTarget)
     const email = String(form.get('email') ?? '').trim()
     const password = String(form.get('password') ?? '')
-    const redirectTo = window.location.origin + window.location.pathname
+    const redirectTo = new URL('/', window.location.origin).href
     setPending(true)
     setMessage('')
 
@@ -96,7 +101,16 @@ export function AccountPanel({ client }: { client: SupabaseClient }) {
       {!ready && <p>Chargement de la session…</p>}
       {ready && session && mode !== 'recovery' && (
         <>
-          <WalletPanel key={session.user.id} accessToken={session.access_token} />
+          <nav className="mb-5 flex flex-wrap gap-4 underline" aria-label="Mon compte">
+            <Link href="/" aria-current={tab === 'wallet' ? 'page' : undefined}>Portefeuille</Link>
+            <Link href="/account/collection" aria-current={tab === 'collection' ? 'page' : undefined}>Ma collection</Link>
+            <Link href="/account/openings" aria-current={tab === 'openings' ? 'page' : undefined}>Historique des ouvertures</Link>
+          </nav>
+          <Suspense fallback={<p role="status">Chargement…</p>}>
+            {tab === 'wallet' && <WalletPanel key={session.user.id} accessToken={session.access_token} />}
+            {tab === 'collection' && <CollectionTab key={session.user.id} token={session.access_token} />}
+            {tab === 'openings' && <CaseHistoryTab key={session.user.id} token={session.access_token} />}
+          </Suspense>
           <button type="button" className="mt-5 underline" disabled={pending} onClick={signOut}>Se déconnecter</button>
         </>
       )}
