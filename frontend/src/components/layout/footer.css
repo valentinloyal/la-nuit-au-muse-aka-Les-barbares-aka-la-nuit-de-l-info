@@ -5,7 +5,7 @@
 
 .site-footer {
   color: var(--color-paper);
-  background: var(--color-abyss);
+  background: color-mix(in srgb, var(--color-abyss) 75%, transparent);
   border-top: 1px solid var(--color-line);
   color-scheme: dark;
 }
