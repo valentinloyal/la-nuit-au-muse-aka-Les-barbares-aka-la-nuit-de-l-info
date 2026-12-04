@@ -1,1 +1,111 @@
 @import "tailwindcss";
+
+/* Brand guidelines : typo Poppins / Lora et neutres. Le bleu et le lavande viennent de la maquette Miro. */
+@theme {
+  --font-display: "Poppins", Arial, sans-serif;
+  --font-body: "Lora", Georgia, serif;
+  --color-ink: #141413;
+  --color-paper: #faf9f5;
+  --color-stone: #e8e6dc;
+  --color-mist: #b0aea5;
+  --color-night: #0a1a6e;
+  --color-sky: #86a8ff;
+  --color-lavender: #e7a3f2;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-body);
+  color: var(--color-ink);
+  background: var(--color-night);
+}
+
+/* Texte posé sur le ciel : clair la nuit, foncé le jour (voir Sky.tsx). */
+.sky-text {
+  color: var(--color-paper);
+  transition: color 600ms ease;
+}
+.sky-dot {
+  background: var(--color-paper);
+  transition: background-color 600ms ease, width 300ms ease, opacity 300ms ease;
+}
+html[data-sky='day'] .sky-text { color: var(--color-ink); }
+html[data-sky='day'] .sky-dot { background: var(--color-ink); }
+
+.present-year {
+  display: grid;
+  isolation: isolate;
+  padding-block-end: 0.6em;
+  color: #fff8ec;
+  font-size: clamp(4.5rem, 17vw, 11rem);
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+  -webkit-text-stroke: 0.018em #2f2f2f;
+  paint-order: stroke fill;
+}
+
+.present-year > span {
+  grid-area: 1 / 1;
+}
+
+.present-year-layer {
+  pointer-events: none;
+  user-select: none;
+  transform: translateY(calc(var(--year-offset) * var(--year-spread, 1)))
+    rotate(var(--year-angle)) scale(var(--year-scale));
+  transition: transform 220ms ease-out;
+}
+
+.present-year-layer:nth-child(1) {
+  color: #5a5ca8;
+  --year-offset: 0.44em;
+  --year-angle: -6deg;
+  --year-scale: 0.8;
+}
+
+.present-year-layer:nth-child(2) {
+  color: #df5584;
+  --year-offset: 0.33em;
+  --year-angle: -4.5deg;
+  --year-scale: 0.85;
+}
+
+.present-year-layer:nth-child(3) {
+  color: #fe6842;
+  --year-offset: 0.22em;
+  --year-angle: -3deg;
+  --year-scale: 0.9;
+}
+
+.present-year-layer:nth-child(4) {
+  color: #feb944;
+  --year-offset: 0.11em;
+  --year-angle: -1.5deg;
+  --year-scale: 0.95;
+}
+
+.present-year-face {
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .present-year:hover {
+    --year-spread: 1.2;
+  }
+}
+
+/* Défilement vertical aimanté année par année. */
+html { scroll-snap-type: y proximity; }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition-duration: 0ms !important; }
+}
