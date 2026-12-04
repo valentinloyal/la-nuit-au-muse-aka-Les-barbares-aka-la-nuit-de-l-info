@@ -303,13 +303,15 @@ def test_cors_preflight(api):
 
 def test_activity_routes_validate_and_use_verified_user(api):
     client, sent = api
-    url = "/api/wallet/activity"
+    url = "/api/activity"
     session = {"session_id": OTHER}
-    start = session | {"page": "casino"}
+    start = session | {"page": "site"}
     assert client.post(f"{url}/start", json=start).status_code == 401
     assert client.post(f"{url}/start", json=start | {"page": "profile"}, headers=headers()).status_code == 422
     assert client.post(f"{url}/start", json=start | {"user_id": OTHER}, headers=headers()).status_code == 422
-    assert client.post(f"{url}/start", json=start, headers=headers()).json()["active"] is True
+    status = client.post(f"{url}/start", json=start, headers=headers()).json()
+    assert status["active"] is True
+    assert status["heartbeat_interval_seconds"] == 15
     assert client.post(f"{url}/heartbeat", json=session | {"sequence": True}, headers=headers()).status_code == 422
     assert client.post(f"{url}/heartbeat", json=session | {"sequence": 1}, headers=headers()).json()["heartbeat_sequence"] == 1
     assert client.post(f"{url}/stop", json=session, headers=headers()).json()["active"] is False

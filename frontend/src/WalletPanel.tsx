@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { api, ApiError } from './api'
+import { useWallet } from './wallet/useWallet'
 import wallet from './assets/casino/wallet.svg'
 
 type TokenCount = number | string
@@ -30,29 +32,8 @@ const transactionLabels: Record<string, string> = {
   event_vote: 'Vote pour un événement',
 }
 
-class AccountRequestError extends Error {
-  readonly status: number
-
-  constructor(status: number) {
-    super(`HTTP ${status}`)
-    this.status = status
-  }
-}
-
-async function accountRequest<T>(path: string, token: string, options: RequestInit = {}): Promise<T> {
-  const headers = new Headers(options.headers)
-  headers.set('Authorization', `Bearer ${token}`)
-  const response = await fetch(`${import.meta.env.VITE_API_URL || '/api'}${path}`, { ...options, headers })
-  if (!response.ok) throw new AccountRequestError(response.status)
-  return JSON.parse(await response.text(), (key, value: unknown, context?: { source?: string }) => {
-    if ((key === 'amount' || key === 'balance') && typeof value === 'number' && !Number.isSafeInteger(value)) {
-      return context?.source ?? value
-    }
-    return value
-  }) as T
-}
-
 export function WalletPanel({ accessToken }: { accessToken: string }) {
+  const { balance, revision } = useWallet()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [history, setHistory] = useState<History | null>(null)
   const [username, setUsername] = useState('')
@@ -63,11 +44,24 @@ export function WalletPanel({ accessToken }: { accessToken: string }) {
   const [reload, setReload] = useState(0)
 
   useEffect(() => {
+    if (!revision) return
+    const controller = new AbortController()
+    api<History>('/wallet/transactions', accessToken, { signal: controller.signal })
+      .then((page) => {
+        if (!controller.signal.aborted) setHistory(page)
+      })
+      .catch(() => {
+        // Keep the transaction history currently visible.
+      })
+    return () => controller.abort()
+  }, [accessToken, revision])
+
+  useEffect(() => {
     const controller = new AbortController()
 
     Promise.all([
-      accountRequest<Profile>('/users/me', accessToken, { signal: controller.signal }),
-      accountRequest<History>('/wallet/transactions', accessToken, { signal: controller.signal }),
+      api<Profile>('/users/me', accessToken, { signal: controller.signal }),
+      api<History>('/wallet/transactions', accessToken, { signal: controller.signal }),
     ]).then(([account, transactions]) => {
       if (controller.signal.aborted) return
       setProfile(account)
@@ -86,7 +80,7 @@ export function WalletPanel({ accessToken }: { accessToken: string }) {
     setSaving(true)
     setActionMessage('')
     try {
-      const account = await accountRequest<Profile>('/users/me', accessToken, {
+      const account = await api<Profile>('/users/me', accessToken, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: username.trim() || null }),
@@ -95,9 +89,9 @@ export function WalletPanel({ accessToken }: { accessToken: string }) {
       setUsername(account.username ?? '')
       setActionMessage('Pseudo enregistré.')
     } catch (error) {
-      if (error instanceof AccountRequestError && error.status === 409) {
+      if (error instanceof ApiError && error.status === 409) {
         setActionMessage('Ce pseudo est déjà pris.')
-      } else if (error instanceof AccountRequestError && error.status === 422) {
+      } else if (error instanceof ApiError && error.status === 422) {
         setActionMessage('Le pseudo doit comporter 3 à 24 lettres, chiffres, tirets ou underscores.')
       } else {
         setActionMessage('Le pseudo n’a pas pu être enregistré.')
@@ -113,7 +107,7 @@ export function WalletPanel({ accessToken }: { accessToken: string }) {
     setActionMessage('')
     try {
       const query = new URLSearchParams({ cursor: history.next_cursor })
-      const page = await accountRequest<History>(`/wallet/transactions?${query}`, accessToken)
+      const page = await api<History>(`/wallet/transactions?${query}`, accessToken)
       setHistory((current) => current?.next_cursor === history.next_cursor
         ? { items: [...current.items, ...page.items], next_cursor: page.next_cursor } : current)
     } catch {
@@ -142,7 +136,7 @@ export function WalletPanel({ accessToken }: { accessToken: string }) {
               height="32"
               className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5"
             />
-            Solde · {profile.wallet.balance} jetons fictifs
+            Solde · {balance ?? profile.wallet.balance} jetons fictifs
           </p>
           <form className="mb-5 flex flex-wrap items-end gap-3" onSubmit={saveUsername}>
             <label className="grid gap-1">
