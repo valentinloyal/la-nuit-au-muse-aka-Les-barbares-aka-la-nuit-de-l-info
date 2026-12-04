@@ -5,17 +5,20 @@ import { api } from './api'
 import { CasinoGallery } from './casino/CasinoGallery'
 import type { EventRecord } from './cases/types'
 import { safeUrl } from './collection/eventLinks'
+import { ExternalFonts } from './components/layout/ExternalFonts'
+import { Footer } from './components/layout/Footer'
 import Sky from './components/Sky'
 import Timeline from './components/Timeline'
 import TopBar from './components/TopBar'
 import { DuckProvider } from './contexts/DuckProvider'
 import { FIRST_YEAR, LAST_YEAR, type Achievement } from './data/achievements'
 import { illustrations } from './casino/illustrations'
-import { Link } from './navigation'
 import { NavigationContext } from './navigationContext'
 import { supabase } from './supabase'
 import { WalletProvider } from './wallet/WalletProvider'
 import { SalonLayout } from './salon/SalonLayout'
+import { infoRoutes } from './types/site'
+import site from './data/site.json'
 
 const CasesPage = lazy(() => import('./cases/CasesPage'))
 const accountTabs: Record<string, AccountTab | undefined> = {
@@ -26,6 +29,9 @@ const accountTabs: Record<string, AccountTab | undefined> = {
 const CaseDetailPage = lazy(() => import('./cases/CaseDetailPage'))
 const GamePage = lazy(() => import('./casino/GamePage'))
 const CasinoHistory = lazy(() => import('./casino/CasinoHistory'))
+const TeamPage = lazy(() => import('./pages/TeamPage'))
+const ChallengesPage = lazy(() => import('./pages/ChallengesPage'))
+const InfoPage = lazy(() => import('./pages/InfoPage'))
 
 type TimelineEvent = Pick<EventRecord, 'id' | 'year' | 'title' | 'description' | 'category' | 'image_url' | 'is_future' | 'impact'>
 
@@ -41,21 +47,27 @@ export default function App() {
   }, [])
 
   function navigate(to: string) {
-    if (window.location.pathname === to) return
-    window.history.pushState(null, '', to)
-    setPathname(to)
-    window.scrollTo(0, 0)
+    const url = new URL(to, window.location.origin)
+    const samePage = window.location.pathname === url.pathname
+    if (window.location.href !== url.href) window.history.pushState(null, '', url.href)
+    setPathname(url.pathname)
+    if (samePage && url.hash) document.getElementById(url.hash.slice(1))?.scrollIntoView?.()
+    else if (!url.hash) window.scrollTo({ top: 0, behavior: 'instant' })
   }
 
   const path = pathname.replace(/\/$/, '') || '/'
   const artwork = illustrations.find(({ id }) => path === `/casino/${id}`)
   const caseId = path.match(/^\/cases\/([a-zA-Z0-9_%.-]+)$/)?.[1]
   const accountTab = accountTabs[path]
+  const infoPath = infoRoutes.find((route) => route === path)
   let page = accountTab ? <AccountPage tab={accountTab} /> : <Museum />
   if (path === '/casino') page = <CasinoGallery />
   else if (path === '/casino/history') page = <CasinoHistory />
   else if (path === '/casino/plinko/history') page = <CasinoHistory game="plinko" />
   else if (path === '/cases') page = <CasesPage />
+  else if (path === '/team') page = <TeamPage />
+  else if (path === '/challenges') page = <ChallengesPage />
+  else if (infoPath) page = <InfoPage route={infoPath} />
   else if (caseId) {
     let decodedId = caseId
     try { decodedId = decodeURIComponent(caseId) } catch { /* Let the API handle an unknown identifier. */ }
@@ -67,7 +79,13 @@ export default function App() {
     <NavigationContext.Provider value={navigate}>
       <WalletProvider client={supabase}>
         <DuckProvider route={path}>
-          <Suspense fallback={<p className="p-8" role="status">Chargement…</p>}>{page}</Suspense>
+          <ExternalFonts />
+          <div className="site-layout" data-immersive={path === '/' || artwork ? '' : undefined}>
+            <div className="site-content">
+              <Suspense fallback={<p className="p-8 text-paper" role="status">Chargement…</p>}>{page}</Suspense>
+            </div>
+            <Footer diagnostics={path === '/'} />
+          </div>
         </DuckProvider>
       </WalletProvider>
     </NavigationContext.Provider>
@@ -90,7 +108,6 @@ function AccountPage({ tab }: { tab: AccountTab }) {
 }
 
 function Museum() {
-  const [status, setStatus] = useState('')
   const [events, setEvents] = useState<Achievement[] | 'error' | null>(null)
   const [loadAttempt, setLoadAttempt] = useState(0)
 
@@ -114,23 +131,15 @@ function Museum() {
   }, [loadAttempt])
 
   useEffect(() => {
+    if (window.location.hash === '#frise') document.getElementById('frise')?.scrollIntoView?.()
+  }, [])
+
+  useEffect(() => {
     const hash = window.location.hash
     if (Array.isArray(events) && /^#annee-\d{4}$/.test(hash)) {
       document.getElementById(hash.slice(1))?.scrollIntoView?.()
     }
   }, [events])
-
-  async function checkApi() {
-    try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/health`)
-      if (!response.ok) throw new Error(`HTTP ${response.status}`)
-
-      const data = await response.json()
-      setStatus(`API : ${data.status}`)
-    } catch {
-      setStatus('API inaccessible')
-    }
-  }
 
   return (
     <div className="relative isolate min-h-screen overflow-x-clip">
@@ -138,8 +147,8 @@ function Museum() {
       <TopBar />
 
       <header className="flex min-h-svh snap-start flex-col justify-end px-[max(5vw,20px)] pb-[12vh] pt-24 text-paper">
-        <p className="font-display text-sm font-semibold text-lavender">Les Barbares · Nuit de l’Info 2026</p>
-        <h1 className="mt-5 font-display text-[clamp(3.5rem,12vw,11rem)] font-extrabold leading-[0.86] tracking-[-0.055em]">
+        <p className="font-display text-sm font-semibold text-lavender">Les Barbares · {site.event.name}</p>
+        <h1 tabIndex={-1} className="mt-5 font-display text-[clamp(3.5rem,12vw,11rem)] font-extrabold leading-[0.86] tracking-[-0.055em]">
           La Nuit <br />
           au Musée
         </h1>
@@ -173,24 +182,6 @@ function Museum() {
         )}
         {Array.isArray(events) && <Timeline items={events} />}
       </main>
-
-      <footer className="sky-text flex flex-wrap items-center justify-between gap-4 px-[max(5vw,20px)] py-12 font-display text-sm">
-        <div className="flex flex-wrap items-center gap-4">
-          <p>Les Barbares · Nuit de l’Info 2026</p>
-          <Link className="font-semibold underline underline-offset-4" href="/casino">Galerie du casino</Link>
-          <Link className="font-semibold underline underline-offset-4" href="/cases">Caisses du musée</Link>
-        </div>
-        <div className="flex items-center gap-3">
-          <p role="status">{status}</p>
-          <button
-            type="button"
-            onClick={checkApi}
-            className="rounded-full bg-ink px-5 py-2.5 font-semibold text-paper transition hover:opacity-85 active:scale-[0.97]"
-          >
-            Tester l’API
-          </button>
-        </div>
-      </footer>
     </div>
   )
 }

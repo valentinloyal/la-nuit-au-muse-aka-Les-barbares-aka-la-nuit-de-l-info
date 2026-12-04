@@ -32,7 +32,7 @@ afterEach(() => {
 describe('Galerie du casino', () => {
   it('donne accès à la galerie depuis le musée', () => {
     render(<App />)
-    expect(screen.getByRole('link', { name: 'Galerie du casino' }).getAttribute('href')).toBe('/casino')
+    expect(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Casino' }).getAttribute('href')).toBe('/casino')
   })
 
   it.each(['/casino', '/casino/'])('affiche et anime les neuf illustrations sur %s', (path) => {
@@ -69,7 +69,7 @@ describe('Tester l’API', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tester l’API' }))
 
     expect(await screen.findByText('API : ok')).toBeTruthy()
-    expect(fetchHealth).toHaveBeenCalledWith('/api/health')
+    expect(fetchHealth).toHaveBeenCalledWith('/api/health', expect.objectContaining({ headers: new Headers() }))
   })
 
   it('signale une réponse HTTP en erreur', async () => {
@@ -122,7 +122,7 @@ it('navigue vers la galerie puis revient au musée via l’historique avec le m�
   const { container } = render(<App />)
   const duck = container.querySelector('svg.duck-avatar')
   expect(duck).toBeTruthy()
-  fireEvent.click(screen.getByRole('link', { name: 'Galerie du casino' }))
+  fireEvent.click(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Casino' }))
   expect(window.location.pathname).toBe('/casino')
   expect(screen.getByRole('heading', { name: 'Casino du musée' })).toBeDefined()
   expect(screen.getByRole('heading', { name: 'Le canard du casino' })).toBeDefined()
@@ -143,7 +143,7 @@ it('ouvre le compte depuis le bouton de la barre du haut', async () => {
 
 it('donne accès aux caisses depuis le musée', () => {
   render(<App />)
-  expect(screen.getByRole('link', { name: 'Caisses du musée' }).getAttribute('href')).toBe('/cases')
+  expect(screen.getByRole('link', { name: 'Ouverture de caisses' }).getAttribute('href')).toBe('/cases')
 })
 
 it.each([
@@ -165,6 +165,66 @@ it.each([
   window.history.replaceState(null, '', path)
   render(<App />)
 
-  expect((await screen.findByRole('link', { name: label })).getAttribute('aria-current')).toBe('page')
+  expect(await screen.findByRole('link', { name: label, current: 'page' })).toBeTruthy()
   expect(await screen.findByRole('heading', { name: label })).toBeDefined()
+})
+
+it('garde le footer sur les pages du projet et rejoint la frise sans recharger MARVIN', async () => {
+  const { container } = render(<App />)
+  const footer = screen.getByRole('contentinfo')
+  const avatar = container.querySelector('.duck-avatar')
+  expect(avatar).toBeTruthy()
+  expect(within(footer).getByRole('region', { name: 'La Nuit au Musée' })).toBeTruthy()
+  for (const name of ['Navigation', 'Le projet', 'Informations']) {
+    expect(within(footer).getByRole('navigation', { name })).toBeTruthy()
+  }
+  const github = within(footer).getByRole('link', { name: 'Code source GitHub' })
+  expect(github.getAttribute('href')).toMatch(/^https:\/\/github\.com\//)
+  expect(github.getAttribute('target')).toBe('_blank')
+  expect(github.getAttribute('rel')).toBe('noopener noreferrer')
+
+  fireEvent.click(within(footer).getByRole('link', { name: 'Notre équipe' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Notre équipe' })).toBeTruthy()
+  expect(screen.getAllByRole('heading', { name: 'Nom à renseigner' })).toHaveLength(6)
+  expect(screen.getByRole('contentinfo')).toBe(footer)
+  expect(container.querySelector('.duck-avatar')).toBe(avatar)
+  fireEvent.click(within(footer).getByRole('link', { name: 'Défis réalisés' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Nos défis' })).toBeTruthy()
+  fireEvent.click(within(footer).getByRole('link', { name: 'Frise chronologique' }))
+  expect(window.location.pathname + window.location.hash).toBe('/#frise')
+  expect(screen.getByRole('main').id).toBe('frise')
+  expect(container.querySelector('.duck-avatar')).toBe(avatar)
+})
+
+it('ouvre le formulaire de connexion existant depuis Ma collection en tant que visiteur', async () => {
+  render(<App />)
+  fireEvent.click(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Ma collection' }))
+  expect(window.location.pathname).toBe('/account/collection')
+  expect(await screen.findByRole('heading', { level: 1, name: 'Mon compte' })).toBeTruthy()
+  expect(screen.getByLabelText('Adresse e-mail')).toBeTruthy()
+})
+
+it('revient en haut et donne le focus au titre de la page', () => {
+  const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: 'Retour en haut de page' }))
+  expect(scroll).toHaveBeenCalledWith({ top: 0 })
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'La Nuit au Musée' }))
+  scroll.mockRestore()
+})
+
+it.each([
+  ['Mentions légales', '/legal', 'Mentions légales'],
+  ['Politique de confidentialité', '/privacy', 'Politique de confidentialité'],
+  ['Gestion des cookies', '/cookies', 'Gestion des cookies'],
+  ['Accessibilité', '/accessibility', 'Accessibilité'],
+  ['Conditions d’utilisation', '/terms', 'Conditions d’utilisation'],
+  ['Contact', '/contact', 'Contact'],
+  ['Crédits et sources', '/credits', 'Crédits et sources'],
+  ['Remerciements', '/acknowledgements', 'Remerciements'],
+])('ouvre %s depuis le footer', async (link, path, title) => {
+  render(<App />)
+  fireEvent.click(within(screen.getByRole('contentinfo')).getByRole('link', { name: link }))
+  expect(window.location.pathname).toBe(path)
+  expect(await screen.findByRole('heading', { level: 1, name: title })).toBeTruthy()
 })

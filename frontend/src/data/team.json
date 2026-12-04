@@ -1,0 +1,87 @@
+{
+  "name": "La Nuit au Musée",
+  "school": "EPITECH Nancy",
+  "event": "Nuit de l’Info 2026",
+  "introduction": "Les Barbares ont réalisé La Nuit au Musée pendant la Nuit de l’Info. Le projet réunit une frise, une collection d’événements et un casino à jetons virtuels.",
+  "groupPhoto": "",
+  "members": [
+    {
+      "id": "member-01",
+      "firstName": "",
+      "lastName": "",
+      "role": "",
+      "avatar": "",
+      "socials": {
+        "github": "",
+        "linkedin": "",
+        "email": "",
+        "website": ""
+      }
+    },
+    {
+      "id": "member-02",
+      "firstName": "",
+      "lastName": "",
+      "role": "",
+      "avatar": "",
+      "socials": {
+        "github": "",
+        "linkedin": "",
+        "email": "",
+        "website": ""
+      }
+    },
+    {
+      "id": "member-03",
+      "firstName": "",
+      "lastName": "",
+      "role": "",
+      "avatar": "",
+      "socials": {
+        "github": "",
+        "linkedin": "",
+        "email": "",
+        "website": ""
+      }
+    },
+    {
+      "id": "member-04",
+      "firstName": "",
+      "lastName": "",
+      "role": "",
+      "avatar": "",
+      "socials": {
+        "github": "",
+        "linkedin": "",
+        "email": "",
+        "website": ""
+      }
+    },
+    {
+      "id": "member-05",
+      "firstName": "",
+      "lastName": "",
+      "role": "",
+      "avatar": "",
+      "socials": {
+        "github": "",
+        "linkedin": "",
+        "email": "",
+        "website": ""
+      }
+    },
+    {
+      "id": "member-06",
+      "firstName": "",
+      "lastName": "",
+      "role": "",
+      "avatar": "",
+      "socials": {
+        "github": "",
+        "linkedin": "",
+        "email": "",
+        "website": ""
+      }
+    }
+  ]
+}

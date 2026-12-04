@@ -1,0 +1,108 @@
+{
+  "challenges": [
+    {
+      "organizer": "CGI",
+      "description": "Enrichir la visite du musée avec des mécaniques inspirées du casino.",
+      "solution": "Les visiteurs peuvent utiliser leurs jetons virtuels dans neuf jeux ou ouvrir des caisses pour enrichir leur collection.",
+      "logo": "",
+      "banner": "",
+      "officialUrl": "https://www.nuitdelinfo.com/defis/01a231bc-3fea-7c6d-a36e-69908c2c7d69",
+      "repositoryUrl": "https://github.com/valentinloyal/la-nuit-au-muse-aka-Les-barbares-aka-la-nuit-de-l-info",
+      "demoUrl": "/casino",
+      "technologies": [
+        "React",
+        "TypeScript",
+        "FastAPI",
+        "Supabase"
+      ],
+      "features": [
+        "Casino virtuel",
+        "Portefeuille de jetons",
+        "Ouverture de caisses",
+        "Collection personnelle"
+      ],
+      "id": "all-in-ux",
+      "name": "All in sur l’expérience utilisateur",
+      "status": "completed"
+    },
+    {
+      "organizer": "Toyota Motor Manufacturing France",
+      "description": "Mettre en place une démarche de qualité logicielle et d’intégration continue.",
+      "solution": "Le dépôt contient les workflows de build, de tests et d’analyse Sonar. La protection de la branche et le résultat du Quality Gate restent à confirmer.",
+      "logo": "",
+      "banner": "",
+      "officialUrl": "https://www.nuitdelinfo.com/defis/01a22d66-47a5-78af-bc8f-61b1e59273e3",
+      "repositoryUrl": "https://github.com/valentinloyal/la-nuit-au-muse-aka-Les-barbares-aka-la-nuit-de-l-info/blob/main/.github/workflows/build.yml",
+      "demoUrl": "",
+      "technologies": [
+        "GitHub Actions",
+        "SonarCloud",
+        "Vitest",
+        "pytest"
+      ],
+      "features": [
+        "Tests automatisés",
+        "Seuil de couverture de 80 %",
+        "Build de production en CI"
+      ],
+      "id": "toyota-tps",
+      "name": "Toyota TPS",
+      "status": "in_progress"
+    },
+    {
+      "organizer": "CESI Arras",
+      "description": "Créer une mascotte d’interface qui guide les visiteurs et réagit à leur parcours.",
+      "solution": "MARVIN commente l’impact de l’événement visible, réagit aux résultats du casino et peut être masqué ou mis en mode manuel.",
+      "logo": "",
+      "banner": "",
+      "officialUrl": "https://www.nuitdelinfo.com/defis/01a21535-bf5f-7f01-a633-6e0c4f96e38a",
+      "repositoryUrl": "https://github.com/valentinloyal/la-nuit-au-muse-aka-Les-barbares-aka-la-nuit-de-l-info",
+      "demoUrl": "/#frise",
+      "technologies": [
+        "React",
+        "SVG",
+        "CSS",
+        "TypeScript"
+      ],
+      "features": [
+        "Bulle de dialogue",
+        "Réactions contextuelles",
+        "Préférences mémorisées",
+        "Animations réduites"
+      ],
+      "id": "retro-mascot",
+      "name": "Mascotte rétro",
+      "status": "completed"
+    },
+    {
+      "organizer": "Deliwrapp & Co",
+      "description": "Créer un détective conversationnel qui tente de distinguer les réponses d’un humain de celles d’une IA.",
+      "solution": "",
+      "logo": "",
+      "banner": "",
+      "officialUrl": "https://www.nuitdelinfo.com/defis/01a2373e-64ec-7a4d-9ba9-07f7565ccfb7",
+      "repositoryUrl": "",
+      "demoUrl": "",
+      "technologies": [],
+      "features": [],
+      "id": "ai-chatbot",
+      "name": "To IA or not to BE",
+      "status": "not_started"
+    },
+    {
+      "organizer": "Litha Espresso Chartres",
+      "description": "Animer une tasse de café pendant les temps de chargement réels de l’application.",
+      "solution": "",
+      "logo": "",
+      "banner": "",
+      "officialUrl": "https://www.nuitdelinfo.com/defis/01a22be3-cb75-733d-846a-5edcdaae6cfa",
+      "repositoryUrl": "",
+      "demoUrl": "",
+      "technologies": [],
+      "features": [],
+      "id": "litha-coffee-loading",
+      "name": "Litha Coffee Loading",
+      "status": "not_started"
+    }
+  ]
+}

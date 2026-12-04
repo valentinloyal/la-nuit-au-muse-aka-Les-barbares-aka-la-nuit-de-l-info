@@ -1,0 +1,30 @@
+{
+  "name": "La Nuit au Musée",
+  "description": "Explorez 40 ans d’histoire, de sciences, de culture et d’innovations à travers un musée numérique interactif.",
+  "year": 2026,
+  "school": "EPITECH Nancy",
+  "version": "",
+  "event": {
+    "name": "Nuit de l’Info 2026",
+    "url": "https://www.nuitdelinfo.com/"
+  },
+  "links": {
+    "github": "https://github.com/valentinloyal/la-nuit-au-muse-aka-Les-barbares-aka-la-nuit-de-l-info",
+    "contactEmail": "",
+    "sonarcloud": ""
+  },
+  "credits": {
+    "signature": "Développé en une nuit, alimenté au café, supervisé par un canard."
+  },
+  "legal": {
+    "publisher": "",
+    "publicationDirector": "",
+    "hosting": "",
+    "controller": "",
+    "lawfulBasis": "",
+    "dataRecipients": "",
+    "transfers": "",
+    "retention": "",
+    "rightsContact": ""
+  }
+}

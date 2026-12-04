@@ -49,7 +49,7 @@ export function SalonLayout({ eyebrow, title, intro, aside, back, accent, childr
         <header className="salon-heading">
           <div>
             {eyebrow && <p className="salon-eyebrow">{eyebrow}</p>}
-            <h1>{title}</h1>
+            <h1 tabIndex={-1}>{title}</h1>
             {intro && <div className="salon-intro">{intro}</div>}
           </div>
           {aside && <div className="salon-aside">{aside}</div>}

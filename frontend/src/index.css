@@ -30,6 +30,12 @@ body {
   background: var(--color-night);
 }
 
+.museum-moon {
+  border-radius: 50%;
+  background: #fdf6e3;
+  box-shadow: inset var(--moon-shadow-x, -14px) var(--moon-shadow-y, -6px) #d9d2bd, 0 0 var(--moon-glow, 80px 10px) #fdf6e340;
+}
+
 /* Texte posé sur le ciel : clair la nuit, foncé le jour (voir Sky.tsx). */
 .sky-text {
   color: var(--color-paper);

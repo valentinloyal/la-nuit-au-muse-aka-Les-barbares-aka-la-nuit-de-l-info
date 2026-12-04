@@ -1,0 +1,103 @@
+.project-card {
+  border: 1px solid var(--salon-line);
+  border-radius: 1.4rem;
+  background: var(--salon-surface);
+  box-shadow: 0 1rem 2rem -1.5rem #000b;
+}
+.project-muted { color: var(--salon-muted); }
+.project-chip {
+  display: inline-flex; width: fit-content; align-items: center;
+  font: 600 .78rem/1.35 var(--font-display);
+  border: 1px solid var(--salon-line); border-radius: 999px;
+  padding: .34rem .68rem; background: var(--salon-raised); color: var(--salon-ink);
+}
+.team-grid, .challenge-grid { display: grid; gap: 1rem; }
+.team-grid > li, .challenge-grid > li { display: grid; min-width: 0; }
+.challenge-grid { align-items: start; }
+.team-card {
+  display: grid; align-content: start; justify-items: center; gap: .75rem; min-width: 0;
+  padding: clamp(1.25rem, 3vw, 2.25rem); text-align: center;
+}
+.team-card h2 { font-size: 1.3rem; overflow-wrap: anywhere; }
+.team-avatar {
+  display: grid; place-items: center; overflow: hidden;
+  width: 5.5rem; aspect-ratio: 1; border-radius: 50%;
+  border: 1px solid var(--salon-line); background: var(--salon-raised); color: var(--salon-accent);
+  font: 800 1.75rem/1 var(--font-display);
+}
+.team-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.team-avatar svg { width: 2rem; height: 2rem; }
+.team-socials, .challenge-technologies, .challenge-actions, .challenge-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.project-icon-link {
+  display: grid; place-items: center; width: 2.5rem; height: 2.5rem;
+  border: 1px solid var(--salon-line); border-radius: 50%; color: var(--salon-accent); background: var(--salon-raised);
+}
+.project-icon-link:hover { color: var(--color-ink); background: var(--salon-accent); }
+.team-story {
+  margin-top: 2rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 1.5rem; padding: clamp(1.25rem, 3vw, 2rem);
+}
+.team-story p { margin-top: .75rem; }
+.team-story img { width: min(100%, 24rem); max-height: 18rem; object-fit: cover; border-radius: 1rem; }
+
+.challenge-stats { padding: clamp(1.25rem, 3vw, 2rem); }
+.challenge-stats dl { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.35rem; }
+.challenge-stats dt { font: 600 .8rem/1.3 var(--font-display); color: var(--salon-muted); }
+.challenge-stats dd { font: 800 2rem/1.2 var(--font-display); margin-top: .2rem; }
+.challenge-stats label { display: flex; justify-content: space-between; gap: .75rem; margin-bottom: .45rem; }
+.challenge-stats progress { display: block; width: 100%; height: .75rem; accent-color: var(--salon-accent); }
+.challenge-filters { margin-block: 1.45rem 1rem; }
+.challenge-filters button { min-height: 2.25rem; cursor: pointer; }
+.challenge-filters button:is(:hover, [aria-pressed='true']) { background: var(--salon-accent); color: var(--color-ink); }
+.challenge-card { display: grid; align-content: start; overflow-wrap: anywhere; }
+.challenge-body { display: grid; align-content: start; gap: 1rem; padding: clamp(1.15rem, 3vw, 1.75rem); }
+.challenge-heading { display: flex; align-items: flex-start; flex-wrap: wrap; gap: .65rem; }
+.challenge-heading > div { flex: 1 1 11rem; }
+.challenge-heading h2 { font-size: clamp(1.4rem, 2.3vw, 1.9rem); }
+.challenge-heading .project-muted { margin-top: .35rem; }
+.challenge-banner { width: 100%; height: clamp(7rem, 15vw, 12rem); object-fit: cover; border-radius: 1.4rem 1.4rem 0 0; }
+.challenge-logo { width: 3rem; height: 3rem; object-fit: contain; border-radius: .4rem; }
+.challenge-card h3 { font-size: 1rem; margin-bottom: .45rem; }
+.challenge-status[data-status='completed'] { background: #d3f3df; color: #173d2a; }
+.challenge-status[data-status='in_progress'] { background: #ffe0ad; color: #532c02; }
+.challenge-status[data-status='not_started'] { background: #dce1ed; color: #30384c; }
+.challenge-features { padding-inline-start: 1.25rem; list-style: disc; }
+.challenge-actions { gap: .65rem 1.1rem; }
+.challenge-actions a { display: inline-flex; align-items: center; gap: .35rem; font-size: .86rem; }
+.challenge-actions svg { width: 1rem; height: 1rem; }
+.project-action {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  min-height: 2.5rem; padding: .45rem .75rem; border-radius: .65rem;
+  background: var(--salon-accent); color: var(--color-ink); font-family: var(--font-display); font-weight: 700;
+}
+.project-action:hover { background: var(--salon-ink); }
+
+.info-stack { display: grid; gap: 1rem; max-width: 57rem; }
+.info-card { padding: clamp(1.15rem, 3vw, 1.9rem); }
+.info-card h2 { margin-bottom: .7rem; font-size: clamp(1.25rem, 3vw, 1.7rem); }
+.info-card p + p { margin-top: .65rem; }
+.info-card ul { padding-inline-start: 1.25rem; list-style: disc; }
+.info-card li + li { margin-top: .45rem; }
+.info-fields div + div { border-top: 1px solid var(--salon-line); margin-top: .7rem; padding-top: .7rem; }
+.info-fields dt { font: 600 .9rem/1.4 var(--font-display); }
+.info-fields dd { white-space: pre-line; overflow-wrap: anywhere; color: var(--salon-muted); }
+.info-switch { display: flex; gap: .6rem; align-items: center; margin-top: .85rem; }
+.info-switch input { width: 1.2rem; height: 1.2rem; accent-color: var(--salon-accent); }
+.credits-year { border-top: 1px solid var(--salon-line); margin-top: .7rem; padding-top: .65rem; }
+.credits-year summary { cursor: pointer; width: fit-content; font: 700 1rem/1.4 var(--font-display); }
+.credits-year > ul { margin-block: .6rem; list-style: none; padding-inline-start: 0; }
+.credits-year .source-links { margin-block: .25rem .75rem; overflow-wrap: anywhere; }
+
+@media (min-width: 38rem) { .team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 52rem) {
+  .challenge-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .challenge-stats dl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 62rem) { .team-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .team-grid > li, .challenge-enter { animation: project-arrive .35s ease-out both; }
+  .team-card { transition: translate .18s ease, border-color .18s ease; }
+  .team-card:hover { translate: 0 -.22rem; border-color: var(--salon-accent); }
+}
+@keyframes project-arrive { from { opacity: .58; translate: 0 .45rem; } to { opacity: 1; translate: 0; } }
