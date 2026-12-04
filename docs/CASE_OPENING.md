@@ -1,18 +1,18 @@
 # Caisses et collection du musée
 
-Depuis le musée ou la galerie du casino, ouvrez **Caisses du musée**. Chaque fiche présente le prix en jetons fictifs, le contenu, la progression et les chances calculées pour le compte courant. Les visiteurs peuvent consulter les fiches et les sources éducatives. L’ouverture demande une connexion et une confirmation du prix.
+Depuis le musée ou la galerie du casino, ouvrez **Caisses du musée**. Chaque fiche présente le prix en tepicoins, le contenu, la progression et les chances calculées pour le compte courant. Les visiteurs peuvent consulter les fiches et les sources éducatives. L’ouverture demande une connexion et une confirmation du prix.
 
 | Caisse | Prix | Commune | Peu commune | Rare | Épique | Légendaire | Mythique |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Discovery Case | 100 jetons | 60 % | 25 % | 10 % | 4 % | 0,9 % | 0,1 % |
-| History Case | 300 jetons | 25 % | 35 % | 25 % | 10 % | 4 % | 1 % |
-| Time Capsule | 750 jetons | 5 % | 10 % | 30 % | 35 % | 15 % | 5 % |
+| Discovery Case | 100 tepicoins | 60 % | 25 % | 10 % | 4 % | 0,9 % | 0,1 % |
+| History Case | 300 tepicoins | 25 % | 35 % | 25 % | 10 % | 4 % | 1 % |
+| Time Capsule | 750 tepicoins | 5 % | 10 % | 30 % | 35 % | 15 % | 5 % |
 
 Les trois caisses commencent avec les mêmes événements du catalogue Supabase. Une ouverture tire d’abord une rareté au prorata des poids encore disponibles, puis choisit uniformément un événement de cette rareté parmi ceux que le compte ne possède pas. Par exemple, si seules les raretés commune et rare restent dans Discovery Case, leurs chances deviennent respectivement 60/70 et 10/70. Une caisse épuisée refuse toute ouverture.
 
 Dans **Mon compte**, **Ma collection** montre la progression, les répartitions et les dernières découvertes. Les modes **Mes événements** et **Catalogue complet** offrent les mêmes filtres, avec un filtre d’obtention supplémentaire dans le catalogue. Une fiche identifie chaque projection de 2027 à 2046 comme un scénario hypothétique. **Historique des ouvertures** conserve le prix, la rareté et le résultat enregistrés au moment du tirage.
 
-Le portefeuille du site finance les ouvertures et continue à accumuler les récompenses de présence sur toutes ces pages. Le débit apparaît dans les transactions sous le motif `collection_purchase`. Les jetons restent fictifs. L’animation de révélation dure environ 1,7 seconde. Elle peut être passée ou désactivée et respecte la préférence système de réduction du mouvement.
+Le portefeuille du site finance les ouvertures et continue à accumuler les récompenses de présence sur toutes ces pages. Le débit apparaît dans les transactions sous le motif `collection_purchase`. Les tepicoins restent fictifs. L’animation de révélation dure environ 6 secondes : la caisse s’ouvre, puis une bande d’événements de la caisse défile et ralentit jusqu’à s’arrêter sur l’événement obtenu, sous un repère central. Elle peut être passée ou désactivée et respecte la préférence système de réduction du mouvement.
 
 ## Mise en service
 

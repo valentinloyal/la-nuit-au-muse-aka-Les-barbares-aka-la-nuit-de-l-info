@@ -42,7 +42,7 @@ function artwork(game: string) {
 function details(id: string) {
   return {
     id, name: artwork(id).title, description: 'Description du jeu', category: 'moderne',
-    rules: 'Mise de 1 à 1 000 000 jetons.',
+    rules: 'Mise de 1 à 1 000 000 tepicoins.',
     persistent: ['crash', 'blackjack', 'craps'].includes(id),
     combinations: id === 'slots' ? [{ label: 'Trois identiques', probability: '3/27', return: '5×' }] : undefined,
   }
@@ -99,7 +99,7 @@ describe('jeux instantanés', () => {
     expect(screen.getByText('Règles et probabilités')).toBeDefined()
     fireEvent.click(play)
     expect(await within(container.querySelector('.game-stage') as HTMLElement).findByText(label, { exact: false })).toBeDefined()
-    expect(screen.getByText(/Variation du solde · 10 jetons/)).toBeDefined()
+    expect(screen.getByText(/Variation du solde · 10 tepicoins/)).toBeDefined()
     expect(requestBody(mock, '/play')).toMatchObject({ stake: 10, options })
     expect(wallet.refresh).toHaveBeenCalledOnce()
     expect(duck.react.mock.calls).toEqual([['game_started'], ['game_won']])
@@ -117,7 +117,7 @@ describe('jeux instantanés', () => {
     const field = await screen.findByRole('combobox', { name: 'Nombre de billes' })
     fireEvent.change(field, { target: { value: '3' } })
     const play = screen.getByRole<HTMLButtonElement>('button', { name: 'Lancer 3 billes' })
-    expect(screen.getByText('Mise totale · 30 jetons')).toBeDefined()
+    expect(screen.getByText('Mise totale · 30 tepicoins')).toBeDefined()
     fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '40' } })
     expect(play.disabled).toBe(true)
     fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '10' } })
@@ -128,7 +128,7 @@ describe('jeux instantanés', () => {
     expect(within(results).getByText('Bille 3 · Case 5 · 0×')).toBeDefined()
     expect(container.querySelectorAll('.plinko-ball')).toHaveLength(3)
     expect(screen.getByLabelText('Case 1, multiplicateur 8, 2 bille(s)')).toBeDefined()
-    expect(screen.getByText(/Variation du solde · 130 jetons/)).toBeDefined()
+    expect(screen.getByText(/Variation du solde · 130 tepicoins/)).toBeDefined()
     expect(requestBody(mock, '/play')).toMatchObject({ stake: 30, options: { balls: 3 } })
     expect(mock.mock.calls.filter(([url]) => url.endsWith('/play'))).toHaveLength(1)
   })
@@ -278,7 +278,7 @@ describe('historique', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Voir plus de parties' }))
     expect(await screen.findByRole('alert')).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
-    expect(await screen.findByText(/En cours · -10 jetons/)).toBeDefined()
+    expect(await screen.findByText(/En cours · -10 tepicoins/)).toBeDefined()
     expect(screen.getByRole('link', { name: 'Dice' })).toBeDefined()
     expect(screen.getByRole('link', { name: 'Slots' })).toBeDefined()
     expect(fetch.mock.calls[2][0]).toBe('/api/casino/history?cursor=cursor%2B1')

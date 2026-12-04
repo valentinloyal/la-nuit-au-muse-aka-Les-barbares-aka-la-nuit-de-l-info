@@ -6,7 +6,7 @@ import tokens from '../assets/casino/wallet.svg'
 import { numberFormat } from './museumFormat'
 
 export function TokenAmount({ amount }: { amount: number | string }) {
-  return <span className="token-amount"><img src={tokens} width="22" height="22" alt="" />{numberFormat.format(BigInt(amount))} jetons</span>
+  return <span className="token-amount"><img src={tokens} width="22" height="22" alt="" />{numberFormat.format(BigInt(amount))} tepicoins</span>
 }
 
 export function WalletAmount() {
