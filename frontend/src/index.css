@@ -42,6 +42,68 @@ body {
 html[data-sky='day'] .sky-text { color: var(--color-ink); }
 html[data-sky='day'] .sky-dot { background: var(--color-ink); }
 
+.present-year {
+  display: grid;
+  isolation: isolate;
+  padding-block-end: 0.6em;
+  color: #fff8ec;
+  font-size: clamp(4.5rem, 17vw, 11rem);
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+  -webkit-text-stroke: 0.018em #2f2f2f;
+  paint-order: stroke fill;
+}
+
+.present-year > span {
+  grid-area: 1 / 1;
+}
+
+.present-year-layer {
+  pointer-events: none;
+  user-select: none;
+  transform: translateY(calc(var(--year-offset) * var(--year-spread, 1)))
+    rotate(var(--year-angle)) scale(var(--year-scale));
+  transition: transform 220ms ease-out;
+}
+
+.present-year-layer:nth-child(1) {
+  color: #5a5ca8;
+  --year-offset: 0.44em;
+  --year-angle: -6deg;
+  --year-scale: 0.8;
+}
+
+.present-year-layer:nth-child(2) {
+  color: #df5584;
+  --year-offset: 0.33em;
+  --year-angle: -4.5deg;
+  --year-scale: 0.85;
+}
+
+.present-year-layer:nth-child(3) {
+  color: #fe6842;
+  --year-offset: 0.22em;
+  --year-angle: -3deg;
+  --year-scale: 0.9;
+}
+
+.present-year-layer:nth-child(4) {
+  color: #feb944;
+  --year-offset: 0.11em;
+  --year-angle: -1.5deg;
+  --year-scale: 0.95;
+}
+
+.present-year-face {
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .present-year:hover {
+    --year-spread: 1.2;
+  }
+}
+
 /* Défilement vertical aimanté année par année. */
 html { scroll-snap-type: y proximity; }
 

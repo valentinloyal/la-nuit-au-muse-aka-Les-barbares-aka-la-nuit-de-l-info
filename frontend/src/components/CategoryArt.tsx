@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
+import technology from '../assets/events/technologie.svg'
 
-/** Illustrations dessinées pour chaque thème, en attendant les vraies photos des réussites. */
+/** Illustrations utilisées lorsque les événements n’ont pas de photo. */
 const seeded = (n: number) => Array.from({ length: n }, (_, i) => ((i + 1) * 7919) % 997)
 
 function Space() {
@@ -154,6 +155,9 @@ const SCENES: Record<string, () => ReactNode> = {
 }
 
 export default function CategoryArt({ category }: { category?: string }) {
+  if (category === 'Technologie') {
+    return <img src={technology} alt="" className="absolute inset-0 size-full object-cover" loading="lazy" />
+  }
   const Scene = SCENES[category ?? ''] ?? ScienceArt
   return (
     <svg

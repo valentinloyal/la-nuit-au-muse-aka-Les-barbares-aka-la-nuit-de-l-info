@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { isFutureYear, type Achievement } from '../data/achievements'
+import { isFutureYear, PRESENT_YEAR, type Achievement } from '../data/achievements'
 import { clampIndex } from '../lib/carousel'
 import CategoryArt from './CategoryArt'
 
@@ -16,7 +16,9 @@ export default function YearSection({ year, items }: Props) {
   const [current, setCurrent] = useState(0)
   const track = useRef<HTMLDivElement>(null)
   const plural = items.length > 1 ? 's' : ''
-  const subtitle = isFutureYear(year) ? 'Futur à imaginer' : `${items.length} réussite${plural}`
+  const future = isFutureYear(year)
+  const category = future ? 'projection' : 'réussite'
+  const subtitle = future && items.length === 0 ? 'Futur à imaginer' : `${items.length} ${category}${plural}`
 
   function goTo(index: number) {
     const next = clampIndex(index, items.length)
@@ -58,12 +60,22 @@ export default function YearSection({ year, items }: Props) {
           <p className="sky-text font-display text-sm font-semibold opacity-70">
             {subtitle}
           </p>
-          <h2
-            id={`titre-${year}`}
-            className="sky-text font-display text-7xl font-extrabold leading-[0.85] tracking-[-0.05em] sm:text-9xl"
-          >
-            {year}
-          </h2>
+          {year === PRESENT_YEAR ? (
+            <h2 id={`titre-${year}`} className="present-year font-display font-extrabold">
+              <span className="present-year-layer" aria-hidden="true">{year}</span>
+              <span className="present-year-layer" aria-hidden="true">{year}</span>
+              <span className="present-year-layer" aria-hidden="true">{year}</span>
+              <span className="present-year-layer" aria-hidden="true">{year}</span>
+              <span className="present-year-face">{year}</span>
+            </h2>
+          ) : (
+            <h2
+              id={`titre-${year}`}
+              className="sky-text font-display text-7xl font-extrabold leading-[0.85] tracking-[-0.05em] sm:text-9xl"
+            >
+              {year}
+            </h2>
+          )}
         </div>
 
         {items.length > 1 && (
@@ -93,22 +105,25 @@ export default function YearSection({ year, items }: Props) {
                 aria-current={index === current ? 'true' : undefined}
                 className="relative isolate aspect-[3/4] w-[84vw] shrink-0 snap-start overflow-hidden rounded-[32px] bg-ink shadow-[0_30px_60px_-30px_rgba(0,0,0,0.6)] sm:aspect-[16/9] sm:w-[min(74vw,68rem)]"
               >
-                {item.image ? (
-                  <img src={item.image} alt="" className="absolute inset-0 size-full object-cover" loading="lazy" />
-                ) : (
-                  <CategoryArt category={item.category} />
-                )}
+                <CardArtwork category={item.category} image={item.image} />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 p-7 text-white sm:p-12">
+                <div className="absolute inset-x-0 bottom-0 max-h-full overflow-y-auto p-7 text-white sm:p-12">
                   {item.category && (
                     <span className="inline-block rounded-full bg-white px-3 py-1 font-display text-xs font-semibold text-ink">
                       {item.category}
                     </span>
                   )}
+                  {item.isFuture && (
+                    <span className="ml-2 inline-block rounded-full bg-lavender px-3 py-1 font-display text-xs font-semibold text-ink">
+                      Projection future
+                    </span>
+                  )}
                   <h3 className="mt-4 max-w-3xl font-display text-3xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-6xl">
                     {item.title}
                   </h3>
-                  <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/85 sm:text-xl">{item.description}</p>
+                  {item.description && (
+                    <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/85 sm:text-xl">{item.description}</p>
+                  )}
                 </div>
               </article>
             ))}
@@ -133,6 +148,15 @@ export default function YearSection({ year, items }: Props) {
         <p className="sky-text mt-10 px-[max(5vw,20px)] text-xl opacity-80">Aucune réussite pour {year} pour l’instant.</p>
       )}
     </section>
+  )
+}
+
+function CardArtwork({ category, image }: Pick<Achievement, 'category' | 'image'>) {
+  const [failed, setFailed] = useState(false)
+  if (!image || failed) return <CategoryArt category={category} />
+  return (
+    <img src={image} alt="" className="absolute inset-0 size-full object-cover" loading="lazy"
+      referrerPolicy="no-referrer" onError={() => setFailed(true)} />
   )
 }
 

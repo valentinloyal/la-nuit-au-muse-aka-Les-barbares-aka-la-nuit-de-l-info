@@ -1,11 +1,14 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import type { AccountTab } from './AccountPanel'
 import { AccountPanel } from './AccountPanel'
+import { api } from './api'
 import { CasinoGallery } from './casino/CasinoGallery'
+import type { EventRecord } from './cases/types'
+import { safeUrl } from './collection/eventLinks'
 import Sky from './components/Sky'
 import Timeline from './components/Timeline'
 import TopBar from './components/TopBar'
-import { achievements, FIRST_YEAR, LAST_YEAR } from './data/achievements'
+import { FIRST_YEAR, LAST_YEAR, type Achievement } from './data/achievements'
 import { illustrations } from './casino/illustrations'
 import { Link } from './navigation'
 import { NavigationContext } from './navigationContext'
@@ -22,6 +25,8 @@ const accountTabs: Record<string, AccountTab | undefined> = {
 const CaseDetailPage = lazy(() => import('./cases/CaseDetailPage'))
 const GamePage = lazy(() => import('./casino/GamePage'))
 const CasinoHistory = lazy(() => import('./casino/CasinoHistory'))
+
+type TimelineEvent = Pick<EventRecord, 'id' | 'year' | 'title' | 'description' | 'category' | 'image_url' | 'is_future'>
 
 export default function App() {
   const [pathname, setPathname] = useState(window.location.pathname)
@@ -83,6 +88,34 @@ function AccountPage({ tab }: { tab: AccountTab }) {
 
 function Museum() {
   const [status, setStatus] = useState('')
+  const [events, setEvents] = useState<Achievement[] | 'error' | null>(null)
+  const [loadAttempt, setLoadAttempt] = useState(0)
+
+  useEffect(() => {
+    const request = new AbortController()
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(15_000)])
+    api<TimelineEvent[]>('/events', undefined, { signal })
+      .then((items) => {
+        if (request.signal.aborted) return
+        setEvents(items.map(({ id, year, title, description, category, image_url, is_future }) => ({
+          id, year, title, category,
+          description: description ?? '',
+          image: safeUrl(image_url),
+          isFuture: is_future,
+        })))
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setEvents('error')
+      })
+    return () => request.abort()
+  }, [loadAttempt])
+
+  useEffect(() => {
+    const hash = window.location.hash
+    if (Array.isArray(events) && /^#annee-\d{4}$/.test(hash)) {
+      document.getElementById(hash.slice(1))?.scrollIntoView?.()
+    }
+  }, [events])
 
   async function checkApi() {
     try {
@@ -113,7 +146,7 @@ function Museum() {
         </p>
         <div className="mt-10 flex flex-wrap items-center gap-6">
           <a
-            href={`#annee-${FIRST_YEAR}`}
+            href="#frise"
             className="rounded-full bg-paper px-8 py-4 font-display text-base font-semibold text-ink transition hover:scale-[1.03] active:scale-[0.98]"
           >
             Entrer au musée
@@ -122,8 +155,20 @@ function Museum() {
         </div>
       </header>
 
-      <main>
-        <Timeline items={achievements} />
+      <main id="frise">
+        {events === null && (
+          <p className="sky-text px-[max(5vw,20px)] py-12" role="status">Chargement des événements…</p>
+        )}
+        {events === 'error' && (
+          <div className="sky-text px-[max(5vw,20px)] py-12">
+            <p role="alert">Impossible de charger les événements du musée.</p>
+            <button type="button" className="mt-3 underline" onClick={() => {
+              setEvents(null)
+              setLoadAttempt((attempt) => attempt + 1)
+            }}>Réessayer</button>
+          </div>
+        )}
+        {Array.isArray(events) && <Timeline items={events} />}
       </main>
 
       <footer className="sky-text flex flex-wrap items-center justify-between gap-4 px-[max(5vw,20px)] py-12 font-display text-sm">

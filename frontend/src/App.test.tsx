@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
@@ -19,6 +19,7 @@ vi.mock('./supabase', () => ({
 beforeEach(() => {
   auth.session = null
   vi.stubEnv('VITE_API_URL', '/api')
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json([])))
 })
 
 afterEach(() => {
@@ -61,15 +62,13 @@ describe('Galerie du casino', () => {
 
 describe('Tester l’API', () => {
   it('affiche le statut renvoyé par le backend', async () => {
-    const fetchHealth = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ status: 'ok' })),
-    )
+    const fetchHealth = vi.fn(async (url: string) => Response.json(url === '/api/health' ? { status: 'ok' } : []))
     vi.stubGlobal('fetch', fetchHealth)
 
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Tester l’API' }))
 
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('API : ok'))
+    expect(await screen.findByText('API : ok')).toBeTruthy()
     expect(fetchHealth).toHaveBeenCalledWith('/api/health')
   })
 
@@ -79,8 +78,34 @@ describe('Tester l’API', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Tester l’API' }))
 
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('API inaccessible'))
+    expect(await screen.findByText('API inaccessible')).toBeTruthy()
   })
+})
+
+it('charge les événements publics après avoir relancé une requête en erreur', async () => {
+  const fetchEvents = vi.fn()
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(Response.json([
+      {
+        id: 'station', year: 2040, title: 'Station orbitale', category: 'Sciences',
+        description: 'Une ville en orbite.', image_url: 'https://example.com/station.jpg', is_future: true,
+      },
+    ]))
+  vi.stubGlobal('fetch', fetchEvents)
+  render(<App />)
+
+  expect(screen.getByText('Chargement des événements…')).toBeTruthy()
+  expect(await screen.findByRole('alert')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
+
+  const title = await screen.findByRole('heading', { name: 'Station orbitale' })
+  expect(title.closest('section')?.id).toBe('annee-2040')
+  expect(title.closest('article')?.querySelector('img')?.src).toBe('https://example.com/station.jpg')
+  expect(screen.getByText('Une ville en orbite.')).toBeTruthy()
+  expect(screen.getByText('Sciences')).toBeTruthy()
+  expect(screen.getByText('Projection future')).toBeTruthy()
+  expect(screen.getByText('Aucune réussite pour 2006 pour l’instant.')).toBeTruthy()
+  expect(fetchEvents).toHaveBeenCalledWith('/api/events', expect.objectContaining({ headers: new Headers() }))
 })
 
 it('navigue vers la galerie puis revient au musée via l’historique', async () => {
