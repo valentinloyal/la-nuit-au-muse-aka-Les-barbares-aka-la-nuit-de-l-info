@@ -8,7 +8,6 @@ import type { CollectionEvent, Opening, Page } from '../cases/types'
 import { EventDetails } from './EventDetails'
 import { displayDate } from '../cases/museumFormat'
 
-import '../cases/MuseumCases.css'
 
 const limit = 10
 
@@ -32,7 +31,7 @@ export default function CaseHistoryTab({ token }: { token: string }) {
   }
 
   return (
-    <section className="museum-theme account-collection">
+    <section className="account-collection">
       <h2>Historique des ouvertures</h2>
       <div className="museum-panel">
         <div className="collection-filters">

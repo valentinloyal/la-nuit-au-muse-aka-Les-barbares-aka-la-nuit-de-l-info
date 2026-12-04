@@ -8,16 +8,19 @@ Rarity = Literal["common", "uncommon", "rare", "epic", "legendary", "mythic"]
 Category = Literal["Technologie", "Sciences", "Culture"]
 
 
-class Event(BaseModel):
+class TimelineEvent(BaseModel):
     id: str
     title: str
     year: int
     category: str
-    rarity: str
     image_url: str | None
     is_future: bool
     description: str | None
     impact: str | None
+
+
+class Event(TimelineEvent):
+    rarity: str
     sources: JsonValue
     additional_info: JsonValue
 

@@ -1,21 +1,33 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import type { AccountTab } from './AccountPanel'
 import { AccountPanel } from './AccountPanel'
+import { api } from './api'
 import { CasinoGallery } from './casino/CasinoGallery'
+import type { EventRecord } from './cases/types'
+import { safeUrl } from './collection/eventLinks'
 import Sky from './components/Sky'
 import Timeline from './components/Timeline'
 import TopBar from './components/TopBar'
-import { achievements, FIRST_YEAR, LAST_YEAR } from './data/achievements'
+import { DuckProvider } from './contexts/DuckProvider'
+import { FIRST_YEAR, LAST_YEAR, type Achievement } from './data/achievements'
 import { illustrations } from './casino/illustrations'
 import { Link } from './navigation'
 import { NavigationContext } from './navigationContext'
 import { supabase } from './supabase'
 import { WalletProvider } from './wallet/WalletProvider'
+import { SalonLayout } from './salon/SalonLayout'
 
 const CasesPage = lazy(() => import('./cases/CasesPage'))
+const accountTabs: Record<string, AccountTab | undefined> = {
+  '/account': 'wallet',
+  '/account/collection': 'collection',
+  '/account/openings': 'openings',
+}
 const CaseDetailPage = lazy(() => import('./cases/CaseDetailPage'))
 const GamePage = lazy(() => import('./casino/GamePage'))
 const CasinoHistory = lazy(() => import('./casino/CasinoHistory'))
+
+type TimelineEvent = Pick<EventRecord, 'id' | 'year' | 'title' | 'description' | 'category' | 'image_url' | 'is_future' | 'impact'>
 
 export default function App() {
   const [pathname, setPathname] = useState(window.location.pathname)
@@ -38,8 +50,8 @@ export default function App() {
   const path = pathname.replace(/\/$/, '') || '/'
   const artwork = illustrations.find(({ id }) => path === `/casino/${id}`)
   const caseId = path.match(/^\/cases\/([a-zA-Z0-9_%.-]+)$/)?.[1]
-  const accountTab = path === '/account/collection' ? 'collection' : path === '/account/openings' ? 'openings' : 'wallet'
-  let page = accountTab === 'wallet' ? <Museum /> : <AccountPage tab={accountTab} />
+  const accountTab = accountTabs[path]
+  let page = accountTab ? <AccountPage tab={accountTab} /> : <Museum />
   if (path === '/casino') page = <CasinoGallery />
   else if (path === '/casino/history') page = <CasinoHistory />
   else if (path === '/casino/plinko/history') page = <CasinoHistory game="plinko" />
@@ -54,23 +66,59 @@ export default function App() {
   return (
     <NavigationContext.Provider value={navigate}>
       <WalletProvider client={supabase}>
-        <Suspense fallback={<p className="p-8" role="status">Chargement…</p>}>{page}</Suspense>
+        <DuckProvider route={path}>
+          <Suspense fallback={<p className="p-8" role="status">Chargement…</p>}>{page}</Suspense>
+        </DuckProvider>
       </WalletProvider>
     </NavigationContext.Provider>
   )
 }
 
+const accountIntro: Record<AccountTab, { eyebrow: string; intro: string }> = {
+  wallet: { eyebrow: 'Votre visite', intro: 'Votre solde de jetons, votre pseudo et toutes vos transactions.' },
+  collection: { eyebrow: 'Étape 3 · Collectionner', intro: 'Tous les événements obtenus en ouvrant les caisses, et ceux qu’il reste à découvrir.' },
+  openings: { eyebrow: 'Étape 3 · Collectionner', intro: 'Chaque caisse ouverte, avec le prix payé et l’événement obtenu.' },
+}
+
 function AccountPage({ tab }: { tab: AccountTab }) {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8">
-      <Link className="underline" href="/">Retour au musée</Link>
-      {supabase ? <AccountPanel client={supabase} tab={tab} /> : <p>Connexion indisponible.</p>}
-    </main>
+    <SalonLayout back={{ href: '/', label: 'Retour au musée' }} title="Mon compte"
+      eyebrow={accountIntro[tab].eyebrow} intro={<p>{accountIntro[tab].intro}</p>}>
+      {supabase ? <AccountPanel client={supabase} tab={tab} hideHeading /> : <p>Connexion indisponible.</p>}
+    </SalonLayout>
   )
 }
 
 function Museum() {
   const [status, setStatus] = useState('')
+  const [events, setEvents] = useState<Achievement[] | 'error' | null>(null)
+  const [loadAttempt, setLoadAttempt] = useState(0)
+
+  useEffect(() => {
+    const request = new AbortController()
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(15_000)])
+    api<TimelineEvent[]>('/events', undefined, { signal })
+      .then((items) => {
+        if (request.signal.aborted) return
+        setEvents(items.map(({ id, year, title, description, category, image_url, is_future, impact }) => ({
+          id, year, title, category, impact,
+          description: description ?? '',
+          image: safeUrl(image_url),
+          isFuture: is_future,
+        })))
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setEvents('error')
+      })
+    return () => request.abort()
+  }, [loadAttempt])
+
+  useEffect(() => {
+    const hash = window.location.hash
+    if (Array.isArray(events) && /^#annee-\d{4}$/.test(hash)) {
+      document.getElementById(hash.slice(1))?.scrollIntoView?.()
+    }
+  }, [events])
 
   async function checkApi() {
     try {
@@ -101,7 +149,7 @@ function Museum() {
         </p>
         <div className="mt-10 flex flex-wrap items-center gap-6">
           <a
-            href={`#annee-${FIRST_YEAR}`}
+            href="#frise"
             className="rounded-full bg-paper px-8 py-4 font-display text-base font-semibold text-ink transition hover:scale-[1.03] active:scale-[0.98]"
           >
             Entrer au musée
@@ -110,8 +158,20 @@ function Museum() {
         </div>
       </header>
 
-      <main>
-        <Timeline items={achievements} />
+      <main id="frise">
+        {events === null && (
+          <p className="sky-text px-[max(5vw,20px)] py-12" role="status">Chargement des événements…</p>
+        )}
+        {events === 'error' && (
+          <div className="sky-text px-[max(5vw,20px)] py-12">
+            <p role="alert">Impossible de charger les événements du musée.</p>
+            <button type="button" className="mt-3 underline" onClick={() => {
+              setEvents(null)
+              setLoadAttempt((attempt) => attempt + 1)
+            }}>Réessayer</button>
+          </div>
+        )}
+        {Array.isArray(events) && <Timeline items={events} />}
       </main>
 
       <footer className="sky-text flex flex-wrap items-center justify-between gap-4 px-[max(5vw,20px)] py-12 font-display text-sm">
@@ -131,11 +191,6 @@ function Museum() {
           </button>
         </div>
       </footer>
-      {supabase && (
-        <section aria-label="Compte" className="sky-text px-[max(5vw,20px)] pb-12">
-          <AccountPanel client={supabase} />
-        </section>
-      )}
     </div>
   )
 }

@@ -65,6 +65,35 @@ def status():
     ]}
 
 
+def test_public_timeline_reads_every_page_without_collection_metadata(api, monkeypatch):
+    client, db = api
+    first_page = [{**ITEM, "id": f"event-{index}"} for index in range(100)]
+    impact = "Une ville en orbite.\nUn nouveau lieu de recherche."
+    pages = iter([first_page, [{**ITEM, "impact": impact}]])
+
+    def execute():
+        db.data = {"items": next(pages), "total": 101}
+        return db
+
+    monkeypatch.setattr(db, "execute", execute)
+    response = client.get("/api/events")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 101
+    assert response.json()[0]["impact"] is None
+    assert response.json()[-1] == {
+        "id": "future", "title": "Station orbitale", "year": 2040, "category": "Sciences",
+        "image_url": None, "is_future": True, "description": None, "impact": impact,
+    }
+    assert db.calls == [
+        ("museum_collection", {"p_user_id": None, "p_filters": {
+            "catalogue": True, "year_from": 2006, "year_to": 2046, "sort": "year_asc",
+            "limit": 100, "page": page,
+        }})
+        for page in (1, 2)
+    ]
+
+
 def test_public_cases_show_renormalized_probabilities(api):
     client, db = api
     db.data = [{**status(), "id": key, "price": price} for key, price in

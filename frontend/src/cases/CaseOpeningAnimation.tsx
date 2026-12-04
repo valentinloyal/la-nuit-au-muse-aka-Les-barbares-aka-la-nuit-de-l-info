@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
+import { RARITY_COLORS } from './types'
 import { EventArticle } from '../collection/EventDetails'
+import { useDuck } from '../hooks/useDuck'
 import { displayDate } from './museumFormat'
 import { Link } from '../navigation'
 import { CaseArtwork } from './CaseArtwork'
@@ -12,18 +15,25 @@ export function CaseOpeningAnimation({ opening, disabled, close }: {
   close: () => void
 }) {
   const [systemReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const { react } = useDuck()
   const [revealed, setRevealed] = useState(false)
   const showResult = revealed || disabled || systemReduced
   const title = useRef<HTMLHeadingElement>(null)
+  const announced = useRef(false)
+  const rarity = opening.rarity_at_opening
 
   useEffect(() => {
     if (showResult) {
       title.current?.focus()
+      if (!announced.current) {
+        announced.current = true
+        react(rarity === 'common' || rarity === 'uncommon' ? 'case_opened' : 'rare_event_unlocked')
+      }
       return
     }
     const timer = window.setTimeout(() => setRevealed(true), 1700)
     return () => window.clearTimeout(timer)
-  }, [showResult])
+  }, [rarity, react, showResult])
 
   if (!showResult) {
     return (
@@ -41,7 +51,8 @@ export function CaseOpeningAnimation({ opening, disabled, close }: {
   }
 
   return (
-    <section className="opened-event" data-reduced={disabled || systemReduced} aria-labelledby="case-result-title">
+    <section className="opened-event" data-reduced={disabled || systemReduced} aria-labelledby="case-result-title"
+      style={{ '--rarity': RARITY_COLORS[opening.event.rarity] } as CSSProperties}>
       <h2 id="case-result-title" ref={title} tabIndex={-1}>Nouvel événement obtenu</h2>
       <EventArticle event={opening.event} />
       <p>Obtenu le {displayDate.format(new Date(opening.created_at))} avec {opening.case.name}.</p>

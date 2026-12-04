@@ -11,6 +11,11 @@
   --color-night: #0a1a6e;
   --color-sky: #86a8ff;
   --color-lavender: #e7a3f2;
+  --color-abyss: #050a2a;
+  --color-deep: #0d1755;
+  --color-surface: #121f66;
+  --color-line: #2a3a8f;
+  --color-gold: #f6c453;
 }
 
 html {
@@ -37,11 +42,105 @@ body {
 html[data-sky='day'] .sky-text { color: var(--color-ink); }
 html[data-sky='day'] .sky-dot { background: var(--color-ink); }
 
+.present-year {
+  display: grid;
+  isolation: isolate;
+  padding-block-end: 0.6em;
+  color: #fff8ec;
+  font-size: clamp(4.5rem, 17vw, 11rem);
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+  -webkit-text-stroke: 0.018em #2f2f2f;
+  paint-order: stroke fill;
+}
+
+.present-year > span {
+  grid-area: 1 / 1;
+}
+
+.present-year-layer {
+  pointer-events: none;
+  user-select: none;
+  transform: translateY(calc(var(--year-offset) * var(--year-spread, 1)))
+    rotate(var(--year-angle)) scale(var(--year-scale));
+  transition: transform 220ms ease-out;
+}
+
+.present-year-layer:nth-child(1) {
+  color: #5a5ca8;
+  --year-offset: 0.44em;
+  --year-angle: -6deg;
+  --year-scale: 0.8;
+}
+
+.present-year-layer:nth-child(2) {
+  color: #df5584;
+  --year-offset: 0.33em;
+  --year-angle: -4.5deg;
+  --year-scale: 0.85;
+}
+
+.present-year-layer:nth-child(3) {
+  color: #fe6842;
+  --year-offset: 0.22em;
+  --year-angle: -3deg;
+  --year-scale: 0.9;
+}
+
+.present-year-layer:nth-child(4) {
+  color: #feb944;
+  --year-offset: 0.11em;
+  --year-angle: -1.5deg;
+  --year-scale: 0.95;
+}
+
+.present-year-face {
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .present-year:hover {
+    --year-spread: 1.2;
+  }
+}
+
 /* Défilement vertical aimanté année par année. */
 html { scroll-snap-type: y proximity; }
 
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+.year-carousel {
+  --carousel-gutter: max(5vw, 20px);
+  scroll-padding-inline-start: var(--carousel-gutter);
+  padding-inline-start: var(--carousel-gutter);
+  /* Laisse à la dernière carte la place de s’aligner sur le bord de départ. */
+  padding-inline-end: max(var(--carousel-gutter), calc(100% - var(--carousel-gutter) - var(--event-card-width)));
+}
+
+/* Solde et présence, dans la barre du haut à gauche du bouton casino ---------------------------- */
+.wallet-dock {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  height: 3rem;
+  padding: 0 1rem;
+  border: 1px solid var(--color-gold);
+  border-radius: 999px;
+  background: var(--color-deep);
+  color: var(--color-paper);
+  font-family: var(--font-display);
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 10px 30px -10px rgb(0 0 0 / .6);
+}
+.wallet-dock strong { font-weight: 700; color: var(--color-gold); }
+.wallet-dock__presence { color: color-mix(in srgb, var(--color-paper) 70%, transparent); font-size: .75rem; }
+.wallet-dock__reward:empty { display: none; }
+.wallet-dock__reward { padding: .1rem .55rem; border-radius: 999px; background: var(--color-gold); color: var(--color-ink); font-weight: 700; }
+@media (max-width: 56rem) { .wallet-dock__presence { display: none; } }
+@media (max-width: 40rem) { .wallet-dock { padding: 0 .75rem; font-size: .75rem; } }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

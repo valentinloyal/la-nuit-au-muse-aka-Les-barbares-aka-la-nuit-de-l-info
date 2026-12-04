@@ -19,7 +19,7 @@ export function EventImage({ event }: { event: EventRecord }) {
 export function EventBadges({ event }: { event: EventRecord }) {
   return (
     <span className="event-badges">
-      <span className="rarity-badge"><MuseumIcon name="rarity" />{rarityLabels[event.rarity] ?? event.rarity}</span>
+      <span className="rarity-badge" style={{ '--rarity': RARITY_COLORS[event.rarity] } as CSSProperties}><MuseumIcon name="rarity" />{rarityLabels[event.rarity] ?? event.rarity}</span>
       <span><MuseumIcon name={event.is_future ? 'future' : 'history'} />{event.is_future ? 'Projection future — scénario hypothétique' : 'Événement historique'}</span>
     </span>
   )
@@ -31,14 +31,14 @@ export function EventCard({ event, owned, onSelect }: {
   onSelect: () => void
 }) {
   return (
-    <button type="button" className="event-card" onClick={onSelect} data-rarity={event.rarity}
+    <button type="button" className="event-card" onClick={onSelect} data-rarity={event.rarity} data-owned={owned}
       style={{ '--rarity': RARITY_COLORS[event.rarity] } as CSSProperties}>
       <EventImage event={event} />
       <span className="event-card-body">
         <span className="museum-meta">{event.year} · {event.category}</span>
         <strong>{event.title}</strong>
         <EventBadges event={event} />
-        <span className="museum-meta">{owned ? 'Obtenu' : 'À découvrir'}</span>
+        <span className="event-state">{owned ? 'Obtenu' : 'À découvrir'}</span>
       </span>
     </button>
   )

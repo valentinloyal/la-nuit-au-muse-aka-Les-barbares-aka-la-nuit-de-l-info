@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  achievements,
   FIRST_YEAR,
   groupByYear,
   isFutureYear,
@@ -22,20 +21,6 @@ describe('isFutureYear', () => {
   it('sépare le présent du futur', () => {
     expect(isFutureYear(PRESENT_YEAR)).toBe(false)
     expect(isFutureYear(PRESENT_YEAR + 1)).toBe(true)
-  })
-})
-
-describe('achievements', () => {
-  it('fournit au moins une réussite provisoire par année', () => {
-    const groups = groupByYear(achievements)
-    for (const year of museumYears()) {
-      expect(groups.get(year)?.length).toBeGreaterThan(0)
-    }
-  })
-
-  it('utilise des identifiants uniques', () => {
-    const ids = achievements.map((item) => item.id)
-    expect(new Set(ids).size).toBe(ids.length)
   })
 })
 

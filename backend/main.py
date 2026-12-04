@@ -8,7 +8,7 @@ from postgrest.exceptions import APIError
 
 from accounts_api import router as accounts_router
 from activity_api import router as activity_router
-from cases.api import cases, collection
+from cases.api import cases, collection, events
 from casino.api import router as casino_router
 from database import SupabaseConfigurationError
 from wallet import InvalidWalletOperation
@@ -29,6 +29,7 @@ app.include_router(activity_router)
 app.include_router(casino_router)
 app.include_router(cases)
 app.include_router(collection)
+app.include_router(events)
 
 WALLET_ERRORS = {
     "MW001": (422, "invalid_wallet_operation"),
