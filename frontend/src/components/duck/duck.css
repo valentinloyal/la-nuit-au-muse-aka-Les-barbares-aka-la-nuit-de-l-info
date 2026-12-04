@@ -12,7 +12,7 @@
   display: grid;
   justify-items: end;
   gap: 0.55rem;
-  width: min(21rem, calc(100vw - 2 * var(--duck-edge) - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  width: min(21rem, calc(100% - 2 * var(--duck-edge) - env(safe-area-inset-left) - env(safe-area-inset-right)));
   color: var(--duck-text);
   font-family: var(--font-display);
   pointer-events: none;
@@ -20,6 +20,17 @@
 
 @media (min-width: 40rem) { .duck-widget { --duck-size: 110px; } }
 @media (min-width: 64rem) { .duck-widget { --duck-size: 140px; } }
+
+@media (min-width: 64rem) and (min-height: 48rem) {
+  .duck-widget[data-mode='museum'] .duck-bubble {
+    margin-inline-end: 6rem;
+    --duck-tail-inset: 0.75rem;
+  }
+}
+
+@media (min-width: 64rem) and (max-height: 47.99rem) {
+  .duck-widget[data-mode='museum'] { --duck-edge: 6.25rem; inset-block-end: calc(0.75rem + env(safe-area-inset-bottom)); }
+}
 
 .duck-widget[data-mode='casino'],
 html[data-sky='night'] .duck-widget[data-mode='museum'] {
@@ -142,7 +153,7 @@ html[data-sky='night'] .duck-widget[data-mode='museum'] {
 
 .duck-bubble::after {
   position: absolute;
-  inset-inline-end: calc(var(--duck-size) / 2);
+  inset-inline-end: var(--duck-tail-inset, calc(var(--duck-size) / 2));
   inset-block-start: 100%;
   width: 0.7rem;
   height: 0.7rem;

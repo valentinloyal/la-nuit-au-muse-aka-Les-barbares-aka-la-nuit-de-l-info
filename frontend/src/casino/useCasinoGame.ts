@@ -86,6 +86,7 @@ export function useCasinoGame(game: string, persistent: boolean) {
       if (current) {
         setRound(current)
         if (current.status === 'RUNNING') tabStorage.set(`${key}:round`, current.id)
+        if (reload > 0) reportResult(current)
       }
     }).catch((failure: unknown) => {
       if (!controller.signal.aborted && version === epoch.current) setError(gameError(failure))
@@ -93,7 +94,7 @@ export function useCasinoGame(game: string, persistent: boolean) {
       if (!controller.signal.aborted) setChecking(false)
     })
     return () => controller.abort()
-  }, [game, key, persistent, reload, token])
+  }, [game, key, persistent, reload, reportResult, token])
 
   useEffect(() => {
     if (game !== 'crash' || !token || !runningId) return

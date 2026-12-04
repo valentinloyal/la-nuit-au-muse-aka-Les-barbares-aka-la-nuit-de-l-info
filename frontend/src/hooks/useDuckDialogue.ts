@@ -74,7 +74,7 @@ export function useDuckDialogue(route: string, mode: DuckMode) {
     scope.current = currentScope
     focused.current = undefined
     last.current = undefined
-    if (previous?.mode !== mode || !wasCasino) nextReactionAt.current = 0
+    if (!wasCasino) nextReactionAt.current = 0
     if (mode === 'casino' && !wasCasino && preferences.current.visible && preferences.current.automatic) {
       showReaction('casino_entered')
     }
