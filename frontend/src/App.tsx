@@ -39,7 +39,7 @@ export default function App() {
   const artwork = illustrations.find(({ id }) => path === `/casino/${id}`)
   const caseId = path.match(/^\/cases\/([a-zA-Z0-9_%.-]+)$/)?.[1]
   const accountTab = path === '/account/collection' ? 'collection' : path === '/account/openings' ? 'openings' : 'wallet'
-  let page = <Museum tab={accountTab} />
+  let page = accountTab === 'wallet' ? <Museum /> : <AccountPage tab={accountTab} />
   if (path === '/casino') page = <CasinoGallery />
   else if (path === '/casino/history') page = <CasinoHistory />
   else if (path === '/casino/plinko/history') page = <CasinoHistory game="plinko" />
@@ -60,7 +60,16 @@ export default function App() {
   )
 }
 
-function Museum({ tab }: { tab: AccountTab }) {
+function AccountPage({ tab }: { tab: AccountTab }) {
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-8">
+      <Link className="underline" href="/">Retour au musée</Link>
+      {supabase ? <AccountPanel client={supabase} tab={tab} /> : <p>Connexion indisponible.</p>}
+    </main>
+  )
+}
+
+function Museum() {
   const [status, setStatus] = useState('')
 
   async function checkApi() {
@@ -109,6 +118,7 @@ function Museum({ tab }: { tab: AccountTab }) {
         <div className="flex flex-wrap items-center gap-4">
           <p>Les Barbares · Nuit de l’Info 2026</p>
           <Link className="font-semibold underline underline-offset-4" href="/casino">Galerie du casino</Link>
+          <Link className="font-semibold underline underline-offset-4" href="/cases">Caisses du musée</Link>
         </div>
         <div className="flex items-center gap-3">
           <p role="status">{status}</p>
