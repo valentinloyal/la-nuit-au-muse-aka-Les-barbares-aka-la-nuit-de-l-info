@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { AccountPanel } from './AccountPanel'
+import { supabase } from './supabase'
 
 export default function App() {
   const [status, setStatus] = useState('')
@@ -26,6 +28,7 @@ export default function App() {
         Tester l’API
       </button>
       <p className="mt-2" role="status">{status}</p>
+      {supabase && <AccountPanel client={supabase} />}
     </main>
   )
 }
