@@ -246,9 +246,9 @@ def test_activity_single_stream_and_stale_takeover(postgres):
     assert postgres(f"select id from public.activity_sessions where user_id = '{user}' and active;") == other
 
 
-def casino_create(user, game, id, *, stake=10, payout=0, status="COMPLETED", duration=0):
-    return (f"public.casino_create('{user}', '{id}', '{game}', {stake}, '{{}}', '{{}}', '{{}}', "
-            f"{payout}, '{status}', {duration})")
+def casino_create(user, game, id, *, stake=10, payout=0, status="COMPLETED", duration=0, options=None, result=None):
+    return (f"public.casino_create('{user}', '{id}', '{game}', {stake}, "
+            f"'{json.dumps(options or {})}', '{json.dumps(result or {})}', '{{}}', {payout}, '{status}', {duration})")
 
 
 def casino_update(user, id, action_id, *, version=0, expiring=False, action="cashout", payout=0):
@@ -263,7 +263,11 @@ def test_casino_settlement_is_atomic_and_idempotent(postgres):
     unfunded = "40000000-0000-4000-8000-000000000003"
     postgres(f"insert into auth.users values ('{user}');")
     postgres(f"select {mutation(user, 12, 'credit', 'casino-seed')};")
-    create = casino_create(user, "dice", round_id, payout=20)
+    batch = {"balls": [
+        {"path": [0] * 8, "pocket": 0, "payout": 40},
+        {"path": [1, 0] * 4, "pocket": 4, "payout": 0},
+    ]}
+    create = casino_create(user, "plinko", round_id, payout=40, options={"balls": 2}, result=batch)
 
     for role in ("anon", "authenticated"):
         postgres(f"set role {role}; select {create};", error="42501")
@@ -274,12 +278,13 @@ def test_casino_settlement_is_atomic_and_idempotent(postgres):
         first, replay = list(pool.map(postgres, (statement, statement)))
     assert first == replay
     assert "private_state" not in first
-    postgres(f"select {casino_create(user, 'dice', round_id, stake=11)};", error="MW003")
+    assert json.loads(first.splitlines()[-1])["result"] == batch
+    postgres(f"select {casino_create(user, 'plinko', round_id, options={'balls': 3})};", error="MW003")
     postgres(f"select {casino_create(user, 'dice', unfunded)};", error="MC002")
     postgres(f"update public.casino_rounds set created_at = clock_timestamp() - interval '1 second' where user_id = '{user}';")
-    postgres(f"select {casino_create(user, 'dice', unfunded, stake=23, payout=100)};", error="MW004")
+    postgres(f"select {casino_create(user, 'dice', unfunded, stake=43, payout=100)};", error="MW004")
     assert postgres(f"select count(*) from public.casino_rounds where user_id = '{user}';") == "1"
-    assert postgres(f"select balance from public.wallets where user_id = '{user}';") == "22"
+    assert postgres(f"select balance from public.wallets where user_id = '{user}';") == "42"
     assert postgres(f"select count(*) from public.transactions where reference_id = '{round_id}';") == "2"
 
 

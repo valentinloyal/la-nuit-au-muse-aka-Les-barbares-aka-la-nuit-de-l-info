@@ -248,7 +248,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .game-coin { animation: game-coin .65s ease-out; }
   .dice-marker { animation: dice-marker .55s ease-out; }
-  .plinko-ball { animation: plinko-fall .9s linear; }
+  .plinko-ball { animation: plinko-fall .9s linear backwards; }
   .crash-rocket { transition: transform .48s linear; }
   .roulette-wheel { animation: roulette-wheel .9s cubic-bezier(.15, .55, .25, 1); }
   .roulette-ball { animation: roulette-ball .85s ease-out; }

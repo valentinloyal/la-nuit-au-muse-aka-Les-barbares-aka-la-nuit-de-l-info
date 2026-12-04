@@ -11,7 +11,7 @@ import slots from '../assets/casino/slots.svg'
 export const illustrations = [
   { id: 'dice', title: 'Dice', caption: 'Prédisez le résultat d’un tirage.', category: 'moderne', src: dice },
   { id: 'coin-flip', title: 'Coin Flip', caption: 'Choisissez pile ou face.', category: 'moderne', src: coinFlip },
-  { id: 'plinko', title: 'Plinko', caption: 'Lâchez une bille à travers huit rangées.', category: 'moderne', src: plinko },
+  { id: 'plinko', title: 'Plinko', caption: 'Lâchez jusqu’à dix billes à travers huit rangées.', category: 'moderne', src: plinko },
   { id: 'crash', title: 'Crash', caption: 'Encaissez avant l’arrêt de la fusée.', category: 'moderne', src: crash },
   { id: 'slots', title: 'Slots', caption: 'Alignez les symboles des trois rouleaux.', category: 'moderne', src: slots },
   { id: 'blackjack', title: 'Blackjack', caption: 'Approchez 21 face au croupier.', category: 'classique', src: blackjack },

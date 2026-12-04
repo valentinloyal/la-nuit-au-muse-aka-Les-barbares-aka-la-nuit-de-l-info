@@ -11,7 +11,7 @@ vi.mock('../wallet/useWallet', () => ({ useWallet: () => wallet }))
 const games = [
   ['dice', { number: 31 }, 'Tirage 31', { side: 'under', threshold: 50 }],
   ['coin-flip', { side: 'face' }, 'Face', { side: 'pile' }],
-  ['plinko', { path: [1, 0, 0, 0, 0, 0, 0, 0], pocket: 1 }, 'Case 2 sur 9', {}],
+  ['plinko', { path: [1, 0, 0, 0, 0, 0, 0, 0], pocket: 1 }, 'Case 2 sur 9', { balls: 1 }],
   ['slots', { reels: ['étoile', 'gemme', 'cœur'] }, 'gemme', {}],
   ['roulette', { number: 0, color: 'green' }, 'Case 0 · verte', { bet: 'number', number: 0 }],
   ['rock-paper-scissors', { player: 'pierre', opponent: 'ciseaux' }, 'ciseaux', { choice: 'pierre' }],
@@ -88,13 +88,41 @@ describe('jeux instantanés', () => {
   it.each(games)('joue %s et révèle le résultat fourni par le serveur', async (game, values, label, options) => {
     const mock = fetchGame(game, { place: () => Response.json(result(game, values)) })
     const { container } = render(<GamePage artwork={artwork(game)} />)
-    const play = await screen.findByRole('button', { name: 'Jouer la mise' })
+    const play = await screen.findByRole('button', { name: game === 'plinko' ? 'Lancer la bille' : 'Jouer la mise' })
     expect(screen.getByText('Règles et probabilités')).toBeDefined()
     fireEvent.click(play)
     expect(await within(container.querySelector('.game-stage') as HTMLElement).findByText(label, { exact: false })).toBeDefined()
     expect(screen.getByText(/Variation du solde · 10 jetons/)).toBeDefined()
     expect(requestBody(mock, '/play')).toMatchObject({ stake: 10, options })
     expect(wallet.refresh).toHaveBeenCalledOnce()
+  })
+
+  it('lance plusieurs billes avec une seule mise et détaille les cases atteintes', async () => {
+    const paths = [
+      { path: Array(8).fill(0), pocket: 0, payout: 80 },
+      { path: Array(8).fill(0), pocket: 0, payout: 80 },
+      { path: [0, 1, 0, 1, 0, 1, 0, 1], pocket: 4, payout: 0 },
+    ]
+    const batch = { ...result('plinko', { balls: paths }), stake: 30, payout: 160 }
+    const mock = fetchGame('plinko', { place: () => Response.json(batch) })
+    const { container } = render(<GamePage artwork={artwork('plinko')} />)
+    const field = await screen.findByRole('combobox', { name: 'Nombre de billes' })
+    fireEvent.change(field, { target: { value: '3' } })
+    const play = screen.getByRole<HTMLButtonElement>('button', { name: 'Lancer 3 billes' })
+    expect(screen.getByText('Mise totale · 30 jetons')).toBeDefined()
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '40' } })
+    expect(play.disabled).toBe(true)
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '10' } })
+    fireEvent.click(play)
+
+    const results = await screen.findByRole('list', { name: 'Résultats des billes' })
+    expect(within(results).getAllByRole('listitem')).toHaveLength(3)
+    expect(within(results).getByText('Bille 3 · Case 5 · 0×')).toBeDefined()
+    expect(container.querySelectorAll('.plinko-ball')).toHaveLength(3)
+    expect(screen.getByLabelText('Case 1, multiplicateur 8, 2 bille(s)')).toBeDefined()
+    expect(screen.getByText(/Variation du solde · 130 jetons/)).toBeDefined()
+    expect(requestBody(mock, '/play')).toMatchObject({ stake: 30, options: { balls: 3 } })
+    expect(mock.mock.calls.filter(([url]) => url.endsWith('/play'))).toHaveLength(1)
   })
 
   it('valide la mise et transmet le seuil réglé au clavier', async () => {

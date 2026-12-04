@@ -33,7 +33,7 @@ La mise est un entier compris entre 1 et 1 000 000, limité par le solde. Le
 | --- | --- | --- |
 | Dice | Tirage uniforme parmi 1 à 100. Miser strictement sous le seuil \(t\) donne \(t-1\) issues gagnantes sur 100. Au-dessus, \(100-t\) issues sur 100. | Mise × 98 ÷ nombre d’issues gagnantes |
 | Coin Flip | Chaque face a une probabilité de 1/2. | 2× si la face correspond |
-| Plinko | Huit déviations à gauche ou à droite avec une probabilité de 1/2 chacune. Les neuf cases ont les probabilités 1, 8, 28, 56, 70, 56, 28, 8 et 1 sur 256. | De gauche à droite 8×, 3×, 1×, 0×, 0×, 0×, 1×, 3×, 8× |
+| Plinko | De 1 à 10 billes par lancer, avec la même mise par bille et des tirages indépendants. Huit déviations à gauche ou à droite avec une probabilité de 1/2 chacune. Les neuf cases ont les probabilités 1, 8, 28, 56, 70, 56, 28, 8 et 1 sur 256. | Par bille et de gauche à droite 8×, 3×, 1×, 0×, 0×, 0×, 1×, 3×, 8× |
 | Crash | Arrêt uniforme parmi les 401 centièmes de 1,00× à 5,00×. Un centième dure 40 ms. À \(m\) centièmes, la chance de pouvoir encore encaisser est \((500-m)/401\). | Multiplicateur au moment de l’encaissement côté base, 0 si l’arrêt l’a précédé ou coïncide |
 | Slots | Trois rouleaux tirent indépendamment un symbole parmi trois. Trois identiques avec probabilité 3/27, exactement deux avec probabilité 18/27 et tous différents avec probabilité 6/27. | Respectivement 5×, 1×, 0× |
 | Blackjack | Un paquet de 52 cartes par partie, tirées sans remise. Les as valent 1 ou 11. Le croupier reste sur tout 17. Le joueur peut tirer ou rester. Une main atteignant 21 reste automatiquement. La probabilité du blackjack initial est de 32/663. | 2,5× pour un blackjack naturel gagnant, 2× pour une autre victoire, 1× pour une égalité, 0 pour une défaite |

@@ -85,13 +85,17 @@ function GameTable({ artwork, details }: { artwork: Artwork; details: GameDetail
   const { token, balance } = useWallet()
   const model = useCasinoGame(artwork.id, details.persistent)
   const [stake, setStake] = useState('10')
+  const [balls, setBalls] = useState(1)
+  const isPlinko = artwork.id === 'plinko'
+  const maxStake = Math.floor(1_000_000 / balls)
   const [threshold, setThreshold] = useState(50)
   const [diceSide, setDiceSide] = useState('under')
   const [rouletteBet, setRouletteBet] = useState('number')
   const [rouletteNumber, setRouletteNumber] = useState(0)
   const [motion, setMotion] = useState(true)
-  const amount = Number(stake)
-  const valid = Number.isSafeInteger(amount) && amount >= 1 && amount <= 1_000_000
+  const perBall = Number(stake)
+  const amount = perBall * balls
+  const valid = Number.isSafeInteger(perBall) && perBall >= 1 && perBall <= maxStake
   const insufficient = valid && balance !== undefined && BigInt(amount) > BigInt(balance)
   const playing = model.round?.status === 'RUNNING'
   const disabled = !token || !valid || insufficient || model.busy || model.checking || !!model.pending || playing
@@ -101,7 +105,9 @@ function GameTable({ artwork, details }: { artwork: Artwork; details: GameDetail
     if (disabled) return
     const values = new FormData(event.currentTarget)
     const options: Bet['options'] = {}
-    if (artwork.id === 'dice') {
+    if (isPlinko) {
+      options.balls = balls
+    } else if (artwork.id === 'dice') {
       options.side = diceSide
       options.threshold = threshold
     } else if (artwork.id === 'coin-flip') {
@@ -121,10 +127,19 @@ function GameTable({ artwork, details }: { artwork: Artwork; details: GameDetail
         <form className="grid gap-4" onSubmit={submit}>
           <fieldset className="grid gap-3" disabled={!token || model.busy || model.checking || !!model.pending || playing}>
             <label className="grid gap-1">
-              Mise en jetons
-              <input className="game-input" type="number" required min="1" max="1000000" step="1" value={stake}
+              {isPlinko ? 'Mise par bille en jetons' : 'Mise en jetons'}
+              <input className="game-input" type="number" required min="1" max={maxStake} step="1" value={stake}
                 onChange={(event) => setStake(event.target.value)} />
             </label>
+            {isPlinko && <>
+              <label className="grid gap-1">
+                Nombre de billes
+                <select className="game-input" value={balls} onChange={(event) => setBalls(Number(event.target.value))}>
+                  {Array.from({ length: 10 }, (_, index) => <option key={index + 1}>{index + 1}</option>)}
+                </select>
+              </label>
+              <p>Mise totale · {valid ? `${amount.toLocaleString('fr-FR')} jetons` : 'maximum 1 000 000 de jetons'}</p>
+            </>}
             {artwork.id === 'dice' && <>
               <label className="grid gap-1">Prédiction
                 <select className="game-input" value={diceSide} onChange={(event) => setDiceSide(event.target.value)}><option value="under">Sous le seuil</option><option value="over">Au-dessus du seuil</option></select>
@@ -160,7 +175,7 @@ function GameTable({ artwork, details }: { artwork: Artwork; details: GameDetail
               )}
             </>}
           </fieldset>
-          <button type="submit" className="game-button" disabled={disabled}>{details.persistent ? 'Démarrer la partie' : 'Jouer la mise'}</button>
+          <button type="submit" className="game-button" disabled={disabled}>{isPlinko ? (balls === 1 ? 'Lancer la bille' : `Lancer ${balls} billes`) : details.persistent ? 'Démarrer la partie' : 'Jouer la mise'}</button>
         </form>
         {insufficient && <p className="mt-2">Solde insuffisant pour cette mise.</p>}
         {playing && <div className="mt-4 flex flex-wrap gap-2">

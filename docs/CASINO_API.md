@@ -28,7 +28,8 @@ L’ouverture exige un `operation_id` UUID stable pour la mise, un entier `stake
 | Coin Flip | `{"side":"pile"}` ou `side:"face"` |
 | Roulette | `{"bet":"number","number":32}` ou un pari `red`, `black`, `even` ou `odd` sans numéro |
 | Pierre, feuille, ciseaux | `{"choice":"pierre"}`, `"feuille"` ou `"ciseaux"` |
-| Plinko, Crash, Slots, Blackjack et Craps | `{}` |
+| Plinko | `{"balls":3}` pour trois billes, de 1 à 10. Sans option, une bille. La mise totale doit être divisible par le nombre de billes. |
+| Crash, Slots, Blackjack et Craps | `{}` |
 
 Une action contient `operation_id` et `action`. Les actions sont `cashout` pour Crash, `hit` et `stand` pour Blackjack et `roll` pour Craps. L’identifiant d’opération est propre à l’action. Une répétition légitime renvoie le résultat enregistré. Le résultat public contient notamment la mise, le retour brut, l’état, la version et les données de l’animation. En cours de Crash, seul le multiplicateur courant est publié. Au Blackjack, seules les cartes révélées sont transmises.
 

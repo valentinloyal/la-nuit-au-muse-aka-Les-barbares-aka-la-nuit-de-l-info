@@ -12,6 +12,7 @@ const messages: Record<string, string> = {
   game_state_changed: 'La partie a évolué. Rechargez son état.',
   game_rate_limited: 'Patientez un instant avant cette action.',
   invalid_game_options: 'Vérifiez les options de jeu.',
+  invalid_plinko_stake: 'La mise totale doit se répartir en jetons entiers entre les billes.',
 }
 
 export function gameError(error: unknown) {

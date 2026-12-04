@@ -23,6 +23,10 @@ class CoinOptions(Input):
     side: Literal["pile", "face"]
 
 
+class PlinkoOptions(Input):
+    balls: Annotated[int, Field(strict=True, ge=1, le=10)] = 1
+
+
 class RouletteOptions(Input):
     bet: Literal["number", "red", "black", "even", "odd"]
     number: Annotated[int, Field(strict=True, ge=0, le=36)] | None = None

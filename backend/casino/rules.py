@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pydantic import ValidationError
 
 from .models import (
-    CoinOptions, DiceOptions, GameId, HandOptions, Input, Outcome, RouletteOptions,
+    CoinOptions, DiceOptions, GameId, HandOptions, Input, Outcome, PlinkoOptions, RouletteOptions,
 )
 
 Draw = Callable[[int], int]
@@ -36,8 +36,8 @@ GAMES: dict[GameId, Game] = {
                  "Tirage uniforme de 1 à 100. Strictement sous le seuil t : (t − 1) %. Au-dessus : (100 − t) %. Le retour brut gagnant est la mise × 98 divisée par le nombre de résultats gagnants, arrondie à l’entier inférieur.", DiceOptions),
     "coin-flip": Game("Coin Flip", "moderne", "Choisissez pile ou face.",
                       "Pile et face sont équiprobables (1/2). Retour brut de 2× si votre face sort.", CoinOptions),
-    "plinko": Game("Plinko", "moderne", "Lâchez une bille à travers huit rangées.",
-                   "Huit déviations indépendantes et équiprobables. De gauche à droite, les probabilités en 256e sont 1, 8, 28, 56, 70, 56, 28, 8, 1. Retours bruts : 8×, 3×, 1×, 0×, 0×, 0×, 1×, 3×, 8×."),
+    "plinko": Game("Plinko", "moderne", "Lâchez jusqu’à dix billes à travers huit rangées.",
+                   "Huit déviations indépendantes et équiprobables. De gauche à droite, les probabilités en 256e sont 1, 8, 28, 56, 70, 56, 28, 8, 1. Retours bruts par bille : 8×, 3×, 1×, 0×, 0×, 0×, 1×, 3×, 8×. Les billes sont indépendantes.", PlinkoOptions),
     "crash": Game("Crash", "moderne", "Encaissez avant l’arrêt de la fusée.",
                   "Arrêt choisi uniformément parmi 401 valeurs de 1,00× à 5,00×. Un centième s’écoule en 40 ms. Il faut encaisser strictement avant l’arrêt. À m centièmes, la probabilité de dépasser m est (500 − m)/401. Retour brut arrondi à l’entier inférieur.", persistent=True),
     "slots": Game("Slots", "moderne", "Alignez les symboles des trois rouleaux.",
@@ -60,7 +60,8 @@ def game_options(game: GameId, options: dict) -> dict:
         raise InvalidPlay("invalid_game_options") from None
     if isinstance(validated, RouletteOptions) and (validated.bet == "number") != (validated.number is not None):
         raise InvalidPlay("invalid_game_options")
-    return validated.model_dump(exclude_none=True)
+    # The single-ball option must keep the original idempotency fingerprint.
+    return validated.model_dump(exclude_none=True, exclude_defaults=isinstance(validated, PlinkoOptions))
 
 
 def play(game: GameId, stake: int, options: dict, draw: Draw = secrets.randbelow) -> Outcome:
@@ -75,9 +76,20 @@ def play(game: GameId, stake: int, options: dict, draw: Draw = secrets.randbelow
         side = ("pile", "face")[draw(2)]
         return Outcome({"side": side}, 2 * stake if side == options["side"] else 0)
     if game == "plinko":
-        path = [draw(2) for _ in range(8)]
-        pocket = sum(path)
-        return Outcome({"path": path, "pocket": pocket}, stake * PLINKO[pocket])
+        count = options.get("balls", 1)
+        if stake % count:
+            raise InvalidPlay("invalid_plinko_stake")
+        per_ball = stake // count
+        paths = [[draw(2) for _ in range(8)] for _ in range(count)]
+        if count == 1:
+            path = paths[0]
+            pocket = sum(path)
+            return Outcome({"path": path, "pocket": pocket}, stake * PLINKO[pocket])
+        balls = []
+        for path in paths:
+            pocket = sum(path)
+            balls.append({"path": path, "pocket": pocket, "payout": per_ball * PLINKO[pocket]})
+        return Outcome({"balls": balls}, sum(ball["payout"] for ball in balls))
     if game == "slots":
         reels = [SYMBOLS[draw(3)] for _ in range(3)]
         return Outcome({"reels": reels}, stake * (5, 1, 0)[len(set(reels)) - 1])

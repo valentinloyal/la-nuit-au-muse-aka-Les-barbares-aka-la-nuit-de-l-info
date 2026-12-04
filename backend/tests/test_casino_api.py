@@ -157,3 +157,24 @@ def test_history_is_paged_and_owner_scoped(setup):
     query.execute.return_value.data = [finished]
     assert client.get(f"{PREFIX}/history", params={"cursor": result["next_cursor"]}).json()["next_cursor"] is None
     query.or_.assert_called_once()
+
+
+def test_plinko_bills_the_batch_as_one_operation(setup):
+    client, database, _account = setup
+    returned = round_data("plinko", status="COMPLETED")
+    database.rpc.return_value.execute.return_value.data = returned
+    payload = {"operation_id": returned["id"], "stake": 30, "options": {"balls": 3}}
+    url = f"{PREFIX}/games/plinko/play"
+
+    assert client.post(url, json={**payload, "stake": 31}).json() == {"detail": "invalid_plinko_stake"}
+    database.rpc.assert_not_called()
+    assert client.post(url, json=payload).status_code == 200
+    database.rpc.assert_called_once()
+    name, arguments = database.rpc.call_args.args
+    assert name == "casino_create"
+    assert arguments["p_id"] == payload["operation_id"]
+    assert arguments["p_stake"] == 30
+    assert arguments["p_options"] == {"balls": 3}
+    balls = arguments["p_result"]["balls"]
+    assert len(balls) == 3
+    assert arguments["p_payout"] == sum(ball["payout"] for ball in balls)

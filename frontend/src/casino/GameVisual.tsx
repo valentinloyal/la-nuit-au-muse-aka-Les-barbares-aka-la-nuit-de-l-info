@@ -47,12 +47,14 @@ function Symbol({ name }: { name: string }) {
 }
 
 function Plinko({ result }: { result?: Round['result'] }) {
-  const path = numbers(result?.path)
-  const coordinates = path.map((_direction, row) => {
-    const right = path.slice(0, row + 1).reduce((sum, step) => sum + step, 0)
-    return `L ${132 + (2 * right - row - 1) * 14} ${40 + (row + 1) * 20}`
+  const values: unknown[] = Array.isArray(result?.balls) ? result.balls : [result]
+  const drops = values.flatMap((value) => {
+    if (!value || typeof value !== 'object' || !('pocket' in value) || !('path' in value)) return []
+    const pocket = numeric(value.pocket, -1)
+    if (!Number.isInteger(pocket) || pocket < 0 || pocket >= MULTIPLIERS.length) return []
+    return [{ pocket, path: numbers(value.path) }]
   })
-  const pocket = numeric(result?.pocket, -1)
+  const hits = MULTIPLIERS.map((_, index) => drops.filter(({ pocket }) => index === pocket).length)
 
   return (
     <div className="w-full max-w-[25rem]">
@@ -62,22 +64,38 @@ function Plinko({ result }: { result?: Round['result'] }) {
             <circle key={peg} cx={132 + (2 * peg - row) * 14} cy={46 + row * 20} r="3" fill="#dbc2ff" />
           ))}</g>
         ))}
-        <circle key={path.join('')} className="plinko-ball" r="7" fill="#ffd484"
-          style={{ offsetPath: `path("M 132 28 ${coordinates.join(' ')}")` }} />
+        {drops.length === 0 && <circle cx="132" cy="28" r="7" fill="#ffd484" />}
+        {drops.map(({ path }, index) => {
+          const coordinates = path.map((_direction, row) => {
+            const right = path.slice(0, row + 1).reduce((sum, step) => sum + step, 0)
+            return `L ${132 + (2 * right - row - 1) * 14} ${40 + (row + 1) * 20}`
+          })
+          return <circle key={index} className="plinko-ball" r="7"
+            fill={['#ffd484', '#79cbbb', '#dbc2ff', '#f3a5b6'][index % 4]}
+            style={{
+              offsetPath: `path("M 132 28 ${coordinates.join(' ')}")`,
+              animationDelay: `${index * 100}ms`,
+            }} />
+        })}
       </svg>
       <ol className="grid grid-cols-9 gap-1 text-center text-xs">
         {MULTIPLIERS.map((value, index) => (
-          <li key={index} aria-current={index === pocket ? 'true' : undefined}
-            className={index === pocket ? 'rounded bg-[#ffd484] py-1 font-bold text-[#211730]' : 'rounded bg-[#211730] py-1'}>
+          <li key={index} aria-label={`Case ${index + 1}, multiplicateur ${value}, ${hits[index]} bille(s)`}
+            className={hits[index] ? 'rounded bg-[#ffd484] py-1 font-bold text-[#211730]' : 'rounded bg-[#211730] py-1'}>
             {value}×
+            {drops.length > 1 && hits[index] > 0 && <span className="block" aria-hidden="true">{hits[index]}</span>}
           </li>
         ))}
       </ol>
-      {pocket >= 0 && <p className="mt-3 text-center">Case {pocket + 1} sur 9</p>}
+      {drops.length === 1 && <p className="mt-3 text-center">Case {drops[0].pocket + 1} sur 9</p>}
+      {drops.length > 1 && <ol className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3" aria-label="Résultats des billes">
+        {drops.map(({ pocket }, index) => <li className="rounded bg-[#211730] p-2" key={index}>
+          Bille {index + 1} · Case {pocket + 1} · {MULTIPLIERS[pocket]}×
+        </li>)}
+      </ol>}
     </div>
   )
 }
-
 function Crash({ round, rocket }: { round: Round | null; rocket: string }) {
   const value = numeric(round?.result.multiplier, 100)
   const progress = (value - 100) / 400

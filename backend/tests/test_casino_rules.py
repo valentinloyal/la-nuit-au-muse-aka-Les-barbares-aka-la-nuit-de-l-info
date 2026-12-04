@@ -129,3 +129,20 @@ def test_craps_pass_line():
     assert act("craps", 10, started.result, {}, "roll", 1, draws(0, 2)).payout == 20
     assert act("craps", 10, started.result, {}, "roll", 1, draws(0, 5)).payout == 0
     assert len(GAMES) == 9
+
+
+@pytest.mark.parametrize("count", [0, 11, 2.5, True, "2"])
+def test_plinko_validates_the_number_of_balls(count):
+    with pytest.raises(InvalidPlay, match="invalid_game_options"):
+        game_options("plinko", {"balls": count})
+
+
+def test_plinko_rolls_each_ball_independently():
+    options = game_options("plinko", {"balls": 3})
+    result = play("plinko", 15, options, draws(*([0] * 8 + [1, 0] * 4 + [1] * 8)))
+    assert result.payout == 80
+    assert [ball["pocket"] for ball in result.result["balls"]] == [0, 4, 8]
+    assert [ball["payout"] for ball in result.result["balls"]] == [40, 0, 40]
+    assert game_options("plinko", {"balls": 1}) == game_options("plinko", {}) == {}
+    with pytest.raises(InvalidPlay, match="invalid_plinko_stake"):
+        play("plinko", 10, options)

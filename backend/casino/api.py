@@ -119,13 +119,13 @@ def _new_round(game: GameId, bet: Bet, account: CurrentAccount, database: Databa
         raise HTTPException(400, "invalid_game_mode")
     try:
         options = game_options(game, bet.options)
+        outcome = play(game, bet.stake, options)
     except InvalidPlay as error:
         raise HTTPException(422, str(error)) from None
     if persistent:
         running = _snapshot(database, account.id, game=game)
         if running:
             _current(database, account.id, running)
-    outcome = play(game, bet.stake, options)
     return database.rpc("casino_create", {
         "p_user_id": str(account.id), "p_id": str(bet.operation_id), "p_game": game, "p_stake": bet.stake,
         "p_options": options, **_outcome_params(outcome),
