@@ -35,10 +35,11 @@ jobs:
       - name: Test Frontend
         working-directory: ./frontend
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm run lint
           npm run test:coverage
           npm run build
+          rm -rf dist
 
       - name: Setup Python
         uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
@@ -68,6 +69,9 @@ jobs:
           args: >
             -Dsonar.organization=valentinloyal
             -Dsonar.projectKey=valentinloyal_la-nuit-au-muse-aka-Les-barbares-aka-la-nuit-de-l-info
+            -Dsonar.sources=.
+            -Dsonar.tests=.
+            -Dsonar.test.inclusions=**/*.test.tsx,**/*.test.ts,**/test_*.py,**/tests/**
             -Dsonar.python.version=3.12
             -Dsonar.sourceEncoding=UTF-8
             -Dsonar.qualitygate.wait=true
