@@ -26,6 +26,7 @@ const accountTabs: Record<string, AccountTab | undefined> = {
 const CaseDetailPage = lazy(() => import('./cases/CaseDetailPage'))
 const GamePage = lazy(() => import('./casino/GamePage'))
 const CasinoHistory = lazy(() => import('./casino/CasinoHistory'))
+const AgoraPage = lazy(() => import('./agora/AgoraPage'))
 
 type TimelineEvent = Pick<EventRecord, 'id' | 'year' | 'title' | 'description' | 'category' | 'image_url' | 'is_future' | 'impact'>
 
@@ -56,6 +57,7 @@ export default function App() {
   else if (path === '/casino/history') page = <CasinoHistory />
   else if (path === '/casino/plinko/history') page = <CasinoHistory game="plinko" />
   else if (path === '/cases') page = <CasesPage />
+  else if (path === '/agora') page = <AgoraPage />
   else if (caseId) {
     let decodedId = caseId
     try { decodedId = decodeURIComponent(caseId) } catch { /* Let the API handle an unknown identifier. */ }
@@ -75,7 +77,7 @@ export default function App() {
 }
 
 const accountIntro: Record<AccountTab, { eyebrow: string; intro: string }> = {
-  wallet: { eyebrow: 'Votre visite', intro: 'Votre solde de jetons, votre pseudo et toutes vos transactions.' },
+  wallet: { eyebrow: 'Votre visite', intro: 'Votre solde de tepicoins, votre pseudo et toutes vos transactions.' },
   collection: { eyebrow: 'Étape 3 · Collectionner', intro: 'Tous les événements obtenus en ouvrant les caisses, et ceux qu’il reste à découvrir.' },
   openings: { eyebrow: 'Étape 3 · Collectionner', intro: 'Chaque caisse ouverte, avec le prix payé et l’événement obtenu.' },
 }

@@ -14,7 +14,7 @@ Une partie peut être en cours, terminée ou expirée. La création est atomique
 
 Le provider de portefeuille est monté au-dessus de la navigation du site. Il transmet ses demandes au service d’activité et recharge le solde et l’historique après un gain. L’onglet conserve les identifiants de bail et d’opération dans `sessionStorage` pour reprendre un appel après actualisation. Le solde de référence reste en base.
 
-Un seul bail peut être actif par compte. Le verrou du portefeuille sérialise les onglets et appareils. La durée est calculée à partir des intervalles serveur validés. Un intervalle au-delà de la fenêtre configurée est écarté. Le suivi s’interrompt lorsque le navigateur signale l’arrière-plan ou la perte de connexion. Comme la présence est échantillonnée, une interruption réseau trop courte pour être signalée entre deux heartbeats peut rester invisible. Les minutes complètes versent 10 jetons chacune et le reliquat est reporté dans le bail suivant.
+Un seul bail peut être actif par compte. Le verrou du portefeuille sérialise les onglets et appareils. La durée est calculée à partir des intervalles serveur validés. Un intervalle au-delà de la fenêtre configurée est écarté. Le suivi s’interrompt lorsque le navigateur signale l’arrière-plan ou la perte de connexion. Comme la présence est échantillonnée, une interruption réseau trop courte pour être signalée entre deux heartbeats peut rester invisible. Les minutes complètes versent 10 tepicoins chacune et le reliquat est reporté dans le bail suivant.
 
 - [Règles et démarrage](CASINO.md)
 - [Contrat de l’API](CASINO_API.md)

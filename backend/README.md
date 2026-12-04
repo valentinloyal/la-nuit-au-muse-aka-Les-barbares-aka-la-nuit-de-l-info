@@ -78,7 +78,7 @@ curl -H "Authorization: Bearer $TOKEN" "$API/wallet/transactions?limit=10"
 
 ## Récompense d’activité
 
-Le frontend ouvre une session `page: "site"` après authentification et envoie un heartbeat toutes les 15 secondes par défaut. Les secondes validées sont cumulées sur l’ensemble des pages du site. Le serveur crédite automatiquement 10 jetons par minute validée et conserve le reliquat. Les anciennes routes `/api/wallet/activity/*` restent compatibles. [Contrat de présence et API du casino](../docs/CASINO_API.md)
+Le frontend ouvre une session `page: "site"` après authentification et envoie un heartbeat toutes les 15 secondes par défaut. Les secondes validées sont cumulées sur l’ensemble des pages du site. Le serveur crédite automatiquement 10 tepicoins par minute validée et conserve le reliquat. Les anciennes routes `/api/wallet/activity/*` restent compatibles. [Contrat de présence et API du casino](../docs/CASINO_API.md)
 
 ## Casino
 

@@ -39,7 +39,7 @@ export default function CasesPage() {
   return (
     <SalonLayout
       back={{ href: '/', label: 'Retour au musée' }}
-      eyebrow="Étape 2 · Dépenser ses jetons"
+      eyebrow="Étape 2 · Dépenser ses tepicoins"
       title="Les caisses du musée"
       intro={<p>Chaque caisse tire un événement que vous ne possédez pas encore. Plus il est rare, plus il est précieux pour votre collection.</p>}
       aside={<>
@@ -55,10 +55,11 @@ export default function CasesPage() {
       {data?.length === 0 && <p>Aucune caisse n’est disponible pour le moment.</p>}
       {data && (
         <ul className="case-grid">
-          {data.map((item) => (
+          {data.map((item, index) => (
             <li className="case-card" key={item.id} data-complete={item.remaining === 0}
               style={{ '--case-accent': item.accent_color } as CSSProperties}>
               <div className="case-card-stage">
+                <span className="case-serial" aria-hidden="true">N° {String(index + 1).padStart(3, '0')}</span>
                 <CaseArtwork item={item} />
                 <strong className="case-price"><TokenAmount amount={item.price} /></strong>
                 <span className="case-card-count" aria-hidden="true">{item.unlocked} / {item.total}</span>

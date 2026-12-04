@@ -136,7 +136,7 @@ export function WalletPanel({ accessToken }: { accessToken: string }) {
               height="48"
               className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5"
             />
-            Solde · {balance ?? profile.wallet.balance} jetons fictifs
+            Solde · {balance ?? profile.wallet.balance} tepicoins
           </p>
           <form className="flex flex-wrap items-end gap-3" onSubmit={saveUsername}>
             <label className="salon-field">

@@ -83,7 +83,7 @@ it('lit les données privées et modifie uniquement le pseudo avec le JWT couran
   vi.stubGlobal('fetch', fetchApi)
 
   sessionEvent('SIGNED_IN', session)
-  await screen.findByText('Solde · 0 jetons fictifs')
+  await screen.findByText('Solde · 0 tepicoins')
   await screen.findByText('Aucune transaction.')
   fireEvent.change(screen.getByLabelText('Pseudo'), { target: { value: 'Musee' } })
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le pseudo' }))

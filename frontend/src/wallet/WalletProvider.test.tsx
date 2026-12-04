@@ -5,6 +5,11 @@ import { WalletDock } from './WalletDock'
 import { WalletProvider } from './WalletProvider'
 import { useWallet } from './useWallet'
 
+/** Le solde du portefeuille est découpé en plusieurs nœuds pour masquer ses libellés sur mobile. */
+function dockBalance(text: string) {
+  return screen.getByText((_, element) => element?.tagName === 'STRONG' && element.textContent === text)
+}
+
 const authSession = { user: { id: 'alice' }, access_token: 'presence-token' } as Session
 
 function setup() {
@@ -101,15 +106,15 @@ it('crédite automatiquement le solde à 60 secondes et affiche le prochain dél
   const page = setup()
   expect(screen.getByText('Validation du compte')).toBeDefined()
   await page.changeSession(authSession)
-  expect(screen.getByText('Solde · 20 jetons fictifs')).toBeDefined()
+  expect(dockBalance('Solde · 20 tepicoins')).toBeDefined()
   await advance(1000)
   expect(screen.getByText('Présence validée dans 59 s')).toBeDefined()
   await advance(59_000)
-  expect(screen.getByText('Solde · 30 jetons fictifs')).toBeDefined()
-  expect(screen.getByText('+10 jetons')).toBeDefined()
+  expect(dockBalance('Solde · 30 tepicoins')).toBeDefined()
+  expect(screen.getByText('+10 tepicoins')).toBeDefined()
   expect(page.started()).toBe(1)
   await advance(4000)
-  expect(screen.queryByText('+10 jetons')).toBeNull()
+  expect(screen.queryByText('+10 tepicoins')).toBeNull()
   const starts = page.send.mock.calls.filter(([url]) => url.endsWith('/start'))
   expect(JSON.parse(String(starts[0][1]?.body)).page).toBe('site')
   const heartbeats = page.send.mock.calls.filter(([url]) => url.endsWith('/heartbeat'))
@@ -129,7 +134,7 @@ it('arrête le suivi en arrière-plan, le reprend et masque le solde après déc
   expect(page.started()).toBe(2)
   await page.changeSession(null)
   expect(screen.getByText('Compte déconnecté')).toBeDefined()
-  expect(screen.queryByText(/jetons fictifs/)).toBeNull()
+  expect(screen.queryByText(/tepicoins/)).toBeNull()
   expect(page.send.mock.calls.filter(([url]) => url.endsWith('/stop'))).toHaveLength(2)
   page.unmount()
   expect(page.unsubscribe).toHaveBeenCalledOnce()
@@ -166,7 +171,7 @@ it('attend une place libre et repart après un ancien bail inactif', async () =>
 it('actualise le solde au focus et perd le solde affiché après un 401', async () => {
   const page = setup()
   await page.changeSession(authSession)
-  expect(screen.getByText('Solde · 20 jetons fictifs')).toBeDefined()
+  expect(dockBalance('Solde · 20 tepicoins')).toBeDefined()
   page.setBalanceStatus(401)
   await act(async () => window.dispatchEvent(new Event('focus')))
   expect(screen.getByText('Solde indisponible')).toBeDefined()
