@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { isFutureYear, PRESENT_YEAR, type Achievement } from '../data/achievements'
 import { clampIndex } from '../lib/carousel'
 import CategoryArt from './CategoryArt'
@@ -6,19 +6,25 @@ import CategoryArt from './CategoryArt'
 type Props = {
   year: number
   items: Achievement[]
+  onFocusedEvent?: (event?: Achievement) => void
 }
 
 /**
  * Une année : on descend d’année en année, et on glisse à droite ou à gauche
  * (doigt, trackpad, flèches ou clavier) entre les réussites de l’année.
  */
-export default function YearSection({ year, items }: Props) {
+export default function YearSection({ year, items, onFocusedEvent }: Props) {
   const [current, setCurrent] = useState(0)
   const track = useRef<HTMLDivElement>(null)
   const plural = items.length > 1 ? 's' : ''
   const future = isFutureYear(year)
   const category = future ? 'projection' : 'réussite'
   const subtitle = future && items.length === 0 ? 'Futur à imaginer' : `${items.length} ${category}${plural}`
+  const selected = items[current]
+
+  useEffect(() => {
+    onFocusedEvent?.(selected)
+  }, [onFocusedEvent, selected])
 
   function goTo(index: number) {
     const next = clampIndex(index, items.length)

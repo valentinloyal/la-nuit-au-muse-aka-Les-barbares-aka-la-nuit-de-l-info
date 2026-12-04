@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { groupByYear, museumYears, type Achievement } from '../data/achievements'
+import { useDuck } from '../hooks/useDuck'
 import YearSection from './YearSection'
+
+const museumTimelineYears = museumYears()
 
 type Props = {
   items: Achievement[]
@@ -16,6 +19,7 @@ function useActiveYear(years: number[]): number | undefined {
       (entries) => {
         const visible = entries.find((entry) => entry.isIntersecting)
         if (visible) setActive(Number(visible.target.id.replace('annee-', '')))
+        else setActive((year) => entries.some((entry) => entry.target.id === `annee-${year}`) ? undefined : year)
       },
       { rootMargin: '-45% 0px -45% 0px' },
     )
@@ -29,9 +33,14 @@ function useActiveYear(years: number[]): number | undefined {
 }
 
 /** Frise verticale : une année par écran, du passé (en haut) au futur (en bas). */
-export default function Timeline({ items, years = museumYears() }: Props) {
+export default function Timeline({ items, years = museumTimelineYears }: Props) {
+  const { setFocusedEvent } = useDuck()
   const groups = groupByYear(items)
   const active = useActiveYear(years)
+
+  useEffect(() => {
+    if (active === undefined) setFocusedEvent(undefined)
+  }, [active, setFocusedEvent])
 
   return (
     <>
@@ -64,7 +73,8 @@ export default function Timeline({ items, years = museumYears() }: Props) {
       <ol>
         {years.map((year) => (
           <li key={year}>
-            <YearSection year={year} items={groups.get(year) ?? []} />
+            <YearSection year={year} items={groups.get(year) ?? []}
+              onFocusedEvent={year === active ? setFocusedEvent : undefined} />
           </li>
         ))}
       </ol>

@@ -21,7 +21,7 @@ const CaseDetailPage = lazy(() => import('./cases/CaseDetailPage'))
 const GamePage = lazy(() => import('./casino/GamePage'))
 const CasinoHistory = lazy(() => import('./casino/CasinoHistory'))
 
-type TimelineEvent = Pick<EventRecord, 'id' | 'year' | 'title' | 'description' | 'category' | 'image_url' | 'is_future'>
+type TimelineEvent = Pick<EventRecord, 'id' | 'year' | 'title' | 'description' | 'category' | 'image_url' | 'is_future' | 'impact'>
 
 export default function App() {
   const [pathname, setPathname] = useState(window.location.pathname)
@@ -88,8 +88,8 @@ function Museum() {
     api<TimelineEvent[]>('/events', undefined, { signal })
       .then((items) => {
         if (request.signal.aborted) return
-        setEvents(items.map(({ id, year, title, description, category, image_url, is_future }) => ({
-          id, year, title, category,
+        setEvents(items.map(({ id, year, title, description, category, image_url, is_future, impact }) => ({
+          id, year, title, category, impact,
           description: description ?? '',
           image: safeUrl(image_url),
           isFuture: is_future,

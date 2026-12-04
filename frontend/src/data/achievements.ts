@@ -6,6 +6,7 @@ export type Achievement = {
   category?: string
   image?: string
   isFuture?: boolean
+  impact?: string | null
 }
 
 export const FIRST_YEAR = 2006
