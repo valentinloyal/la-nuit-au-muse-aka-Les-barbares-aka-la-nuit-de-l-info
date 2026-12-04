@@ -21,13 +21,13 @@ L’objectif est de proposer une expérience immersive, ludique, accessible et p
 **Thème :** Ergonomie et accessibilité  
 **Statut :** À faire
 
-Le site intègre un casino virtuel permettant aux visiteurs de gagner des jetons et de débloquer des objets de collection.
+Le site intègre un casino virtuel permettant aux visiteurs de gagner des tepicoins et de débloquer des objets de collection.
 
-Chaque utilisateur connecté reçoit automatiquement dix jetons par minute de présence validée sur le site.
+Chaque utilisateur connecté reçoit automatiquement dix tepicoins par minute de présence validée sur le site.
 
 Fonctionnalités attendues :
 
-- Affichage du solde de jetons ;
+- Affichage du solde de tepicoins ;
 - Système de récompenses automatiques ;
 - Collection d’objets à débloquer ;
 - Affichage de la progression de la collection ;
@@ -35,7 +35,7 @@ Fonctionnalités attendues :
 - Interface responsive ;
 - Prise en compte des bonnes pratiques d’accessibilité numérique.
 
-Les jetons sont exclusivement virtuels, sans valeur monétaire, sans achat avec de l’argent réel et sans possibilité de retrait.
+Les tepicoins sont exclusivement virtuels, sans valeur monétaire, sans achat avec de l’argent réel et sans possibilité de retrait.
 
 ### 2.2. Développez façon TPS
 
@@ -144,29 +144,31 @@ Une proposition contient :
 - Une catégorie ;
 - Une illustration facultative ;
 - L’identité de son auteur ;
-- Un nombre de jetons reçus.
+- Un nombre de tepicoins reçus.
 
 Les propositions sont accessibles à l’ensemble de la communauté.
 
-### 3.3. Système de vote par jetons
+### 3.3. Système de vote par tepicoins
 
-Les visiteurs peuvent soutenir leurs événements futurs favoris en misant les jetons obtenus dans le casino.
+Les visiteurs peuvent soutenir leurs événements futurs favoris en misant les tepicoins obtenus dans le casino.
 
-Le nombre de jetons engagés sur une proposition détermine sa popularité auprès de la communauté.
+Le nombre de tepicoins engagés sur une proposition détermine sa popularité auprès de la communauté.
 
-Chaque semaine :
+Chaque semaine, du lundi 00:00 UTC au lundi suivant, l’agora (`/agora`) porte sur une année, en commençant par 2047 :
 
-1. Les utilisateurs soumettent de nouveaux événements.
-2. La communauté mise ses jetons sur les propositions.
-3. Les événements sont classés selon le nombre de jetons reçus.
-4. Les trois événements ayant obtenu le plus de jetons sont sélectionnés.
-5. Les événements sélectionnés rejoignent officiellement la frise du futur.
+1. Les utilisateurs soumettent de nouveaux événements, au plus trois par année, dans l’un des thèmes Technologie, Sciences ou Culture.
+2. La communauté mise ses tepicoins sur les propositions. Une mise est définitive : les tepicoins misés ne sont jamais rendus.
+3. Les événements sont classés par thème selon le nombre de tepicoins reçus, puis par ancienneté.
+4. À la clôture, les deux propositions les plus soutenues de chaque thème sont retenues. Une proposition sans mise n’est jamais retenue.
+5. Les événements retenus apparaissent dans « Le futur retenu » et l’année suivante s’ouvre aux propositions.
+
+La clôture se fait à la première lecture ou écriture qui suit la fin de la semaine, sans tâche planifiée. Contrat d’API : `GET /api/predictions`, `POST /api/predictions` et `POST /api/predictions/{id}/bids` ; migration `supabase/migrations/20261204120000_predictions.sql`.
 
 Ce système permet au musée d’évoluer continuellement selon l’imagination collective de ses visiteurs.
 
 ## 4. Casino virtuel
 
-Le casino utilise le portefeuille du musée et contient neuf jeux solo. Les jeux modernes sont Dice, Coin Flip, Plinko, Crash, Slots et Pierre, feuille, ciseaux. Les jeux classiques sont Blackjack, Roulette et Craps. Les mises et les gains utilisent des jetons fictifs. [Règles, probabilités et fonctionnement](docs/CASINO.md)
+Le casino utilise le portefeuille du musée et contient neuf jeux solo. Les jeux modernes sont Dice, Coin Flip, Plinko, Crash, Slots et Pierre, feuille, ciseaux. Les jeux classiques sont Blackjack, Roulette et Craps. Les mises et les gains utilisent des tepicoins. [Règles, probabilités et fonctionnement](docs/CASINO.md)
 
 ## 5. Système de collection
 
@@ -187,14 +189,14 @@ La collection encourage les visiteurs à découvrir les différentes périodes d
 
 ## 6. Économie virtuelle
 
-Le système de jetons relie les différentes fonctionnalités de la plateforme.
+Le système de tepicoins relie les différentes fonctionnalités de la plateforme.
 
-### Obtention des jetons
+### Obtention des tepicoins
 
-- Présence validée sur les pages du musée, à raison de dix jetons par minute.
+- Présence validée sur les pages du musée, à raison de dix tepicoins par minute.
 - Gains aux jeux du casino.
 
-### Utilisation des jetons
+### Utilisation des tepicoins
 
 - Mises aux jeux du casino.
 - Obtention d’objets de collection.
@@ -228,7 +230,7 @@ Toutes les transactions doivent être validées côté serveur afin d’empêche
 | Musée | Exploration des événements de 2006 à 2046 |
 | Communauté | Consultation des événements proposés par les utilisateurs |
 | Proposition | Création d’un nouvel événement futur |
-| Classement | Classement hebdomadaire des événements selon les jetons reçus |
+| Classement | Classement hebdomadaire des événements selon les tepicoins reçus |
 | Casino | Accès aux différents mini-jeux |
 | Collection | Consultation des objets débloqués et de la progression |
 | Profil | Informations personnelles, solde et statistiques |
@@ -243,7 +245,7 @@ La mascotte et son chatbot restent accessibles depuis les différentes pages du 
 - Base de données et authentification ;
 - Frise chronologique du musée ;
 - Proposition d’événements futurs ;
-- Système de vote par jetons ;
+- Système de vote par tepicoins ;
 - Sélection des trois événements hebdomadaires ;
 - Système d’économie virtuelle ;
 - Intégration continue et SonarCloud.
@@ -255,7 +257,7 @@ La mascotte et son chatbot restent accessibles depuis les différentes pages du 
 - Animation de chargement Coffee Loading ;
 - Casino solo avec neuf jeux ;
 - Système de collection ;
-- Récompense automatique de dix jetons par minute validée ;
+- Récompense automatique de dix tepicoins par minute validée ;
 - Accessibilité et responsive design.
 
 ### P2 — Fonctionnalités supplémentaires

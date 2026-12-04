@@ -144,7 +144,7 @@ function GameTable({ artwork, details }: { artwork: Artwork; details: GameDetail
         <form className="grid gap-5" onSubmit={submit}>
           <fieldset className="grid gap-3" disabled={!token || model.busy || model.checking || !!model.pending || playing}>
             <label className="grid gap-1">
-              {isPlinko ? 'Mise par bille en jetons' : 'Mise en jetons'}
+              {isPlinko ? 'Mise par bille en tepicoins' : 'Mise en tepicoins'}
               <input className="game-input" type="number" required min="1" max={maxStake} step="1" value={stake}
                 onChange={(event) => setStake(event.target.value)} />
             </label>
@@ -155,7 +155,7 @@ function GameTable({ artwork, details }: { artwork: Artwork; details: GameDetail
                   {Array.from({ length: 10 }, (_, index) => <option key={index + 1}>{index + 1}</option>)}
                 </select>
               </label>
-              <p>Mise totale · {valid ? `${amount.toLocaleString('fr-FR')} jetons` : 'maximum 1 000 000 de jetons'}</p>
+              <p>Mise totale · {valid ? `${amount.toLocaleString('fr-FR')} tepicoins` : 'maximum 1 000 000 de tepicoins'}</p>
             </>}
             {artwork.id === 'dice' && <>
               <label className="grid gap-1">Prédiction
@@ -215,7 +215,7 @@ function GameTable({ artwork, details }: { artwork: Artwork; details: GameDetail
         {model.round && (
           <p className="game-result" role="status">
             {roundState(model.round.status)}
-            {' '}{playing ? `Mise débitée · ${model.round.stake} jetons` : `Variation du solde · ${model.round.payout - model.round.stake} jetons`}
+            {' '}{playing ? `Mise débitée · ${model.round.stake} tepicoins` : `Variation du solde · ${model.round.payout - model.round.stake} tepicoins`}
           </p>
         )}
       </div>

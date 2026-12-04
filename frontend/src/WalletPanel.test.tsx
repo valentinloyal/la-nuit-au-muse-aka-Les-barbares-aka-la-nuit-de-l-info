@@ -30,7 +30,7 @@ it('permet de recharger le compte quand l’API est temporairement indisponible'
   await screen.findByText('Le compte est temporairement inaccessible.')
   fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
 
-  const balance = await screen.findByText('Solde · 5 jetons fictifs')
+  const balance = await screen.findByText('Solde · 5 tepicoins')
   const illustration = balance.querySelector('img')
   expect(illustration?.getAttribute('src')).toBeTruthy()
   expect(illustration?.alt).toBe('')

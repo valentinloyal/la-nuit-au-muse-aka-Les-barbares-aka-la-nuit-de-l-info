@@ -64,11 +64,15 @@ Les suites par défaut tournent sans serveur ni identifiants Supabase. Elles cou
 
 ## Casino virtuel
 
-La page `/casino` donne accès à neuf jeux solo en jetons fictifs. [Règles et démarrage](docs/CASINO.md)
+La page `/casino` donne accès à neuf jeux solo en tepicoins. [Règles et démarrage](docs/CASINO.md)
 
 ## Caisses et collection
 
-La page `/cases` présente trois caisses à ouvrir avec les jetons fictifs du portefeuille. Chaque ouverture révèle un événement du catalogue Supabase. **Ma collection** et **Historique des ouvertures** sont accessibles depuis le compte. Le déploiement nécessite les deux migrations de collection sur une instance contenant déjà `public.events`. [Règles, migrations et tests](docs/CASE_OPENING.md) · [Contrat API](docs/CASE_OPENING_API.md) · [Licences graphiques](docs/ASSET_LICENSES.md)
+La page `/cases` présente trois caisses à ouvrir avec les tepicoins du portefeuille. Chaque ouverture révèle un événement du catalogue Supabase. **Ma collection** et **Historique des ouvertures** sont accessibles depuis le compte. Le déploiement nécessite les deux migrations de collection sur une instance contenant déjà `public.events`. [Règles, migrations et tests](docs/CASE_OPENING.md) · [Contrat API](docs/CASE_OPENING_API.md) · [Licences graphiques](docs/ASSET_LICENSES.md)
+
+## Agora du futur
+
+La page `/agora`, accessible par le bouton **Agora** de la barre du haut, permet de proposer les événements de l’année suivante (2047 pour commencer) et de miser des tepicoins dessus. Chaque lundi, les deux propositions les plus soutenues de chaque thème sont retenues et l’année suivante s’ouvre. Les tepicoins misés sont perdus. Le déploiement nécessite la migration `supabase/migrations/20261204120000_predictions.sql`. [Règles](DOCS.md)
 
 ## Déploiement avec Docker
 

@@ -70,7 +70,7 @@ function RoundHistory({ token, game }: { token: string; game?: string }) {
               <Link className="casino-gallery__back" href={`/casino/${round.game}`}>
                 {illustrations.find(({ id }) => id === round.game)?.title ?? round.game}
               </Link>
-              <span className="salon-amount" data-sign={round.payout - round.stake < 0 ? 'minus' : 'plus'}>{roundLabel(round.status)} · {round.payout - round.stake} jetons</span>
+              <span className="salon-amount" data-sign={round.payout - round.stake < 0 ? 'minus' : 'plus'}>{roundLabel(round.status)} · {round.payout - round.stake} tepicoins</span>
               <time dateTime={round.created_at}>{new Date(round.created_at).toLocaleString('fr-FR')}</time>
             </li>
           ))}

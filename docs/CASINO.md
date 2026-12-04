@@ -1,6 +1,6 @@
 # Casino de La Nuit au Musée
 
-Le casino propose neuf jeux solo avec des jetons fictifs. Les jetons restent liés au compte. Le solde initial est de zéro. Une minute de présence validée sur une page du musée crédite automatiquement 10 jetons. Les gains sont versés sur le même portefeuille et les mises et gains apparaissent dans l’historique des transactions. Le casino fonctionne sans argent réel, conversion, transfert, crédit ni dette.
+Le casino propose neuf jeux solo avec des tepicoins. Les tepicoins restent liés au compte. Le solde initial est de zéro. Une minute de présence validée sur une page du musée crédite automatiquement 10 tepicoins. Les gains sont versés sur le même portefeuille et les mises et gains apparaissent dans l’historique des transactions. Le casino fonctionne sans argent réel, conversion, transfert, crédit ni dette.
 
 ## Démarrer en local
 
@@ -27,7 +27,7 @@ Applique les migrations d’origine avant `20261204100000_global_activity.sql` e
 
 ## Règles et probabilités
 
-La mise est un entier compris entre 1 et 1 000 000, limité par le solde. Les retours indiqués sont bruts, mise comprise. Un résultat gagné à 2× avec une mise de 10 rapporte donc 20 jetons après le débit initial de 10. Les gains fractionnaires sont arrondis à l’entier inférieur. Les probabilités sont indépendantes du joueur et de son historique.
+La mise est un entier compris entre 1 et 1 000 000, limité par le solde. Les retours indiqués sont bruts, mise comprise. Un résultat gagné à 2× avec une mise de 10 rapporte donc 20 tepicoins après le débit initial de 10. Les gains fractionnaires sont arrondis à l’entier inférieur. Les probabilités sont indépendantes du joueur et de son historique.
 
 | Jeu | Règles et probabilités | Retour brut |
 | --- | --- | --- |
