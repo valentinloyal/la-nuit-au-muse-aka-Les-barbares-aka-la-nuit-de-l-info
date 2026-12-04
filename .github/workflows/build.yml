@@ -52,7 +52,7 @@ jobs:
           PYTHONPATH: backend
         run: |
           pip install --only-binary=:all: --require-hashes -r backend/requirements.lock
-          pytest backend --cov=backend --cov-branch --cov-report=term-missing --cov-report=xml:backend/coverage.xml --cov-fail-under=80
+          pytest backend --cov-config=backend/.coveragerc --cov=backend --cov-branch --cov-report=term-missing --cov-report=xml:backend/coverage.xml --cov-fail-under=80
 
       - name: Cache SonarQube packages
         uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
@@ -72,7 +72,7 @@ jobs:
             -Dsonar.projectKey=valentinloyal_la-nuit-au-muse-aka-Les-barbares-aka-la-nuit-de-l-info
             -Dsonar.sources=.
             -Dsonar.tests=frontend/src,backend/tests
-            -Dsonar.test.inclusions=**/*.test.ts,**/*.test.tsx,**/test_*.py,**/tests/**
+            -Dsonar.test.inclusions=**/*.test.tsx,**/*.test.ts,**/test_*.py,**/tests/**
             -Dsonar.python.version=3.12
             -Dsonar.sourceEncoding=UTF-8
             -Dsonar.qualitygate.wait=true

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
+import type { AccountTab } from './AccountPanel'
 import { AccountPanel } from './AccountPanel'
 import { CasinoGallery } from './casino/CasinoGallery'
 import Sky from './components/Sky'
@@ -11,6 +12,8 @@ import { NavigationContext } from './navigationContext'
 import { supabase } from './supabase'
 import { WalletProvider } from './wallet/WalletProvider'
 
+const CasesPage = lazy(() => import('./cases/CasesPage'))
+const CaseDetailPage = lazy(() => import('./cases/CaseDetailPage'))
 const GamePage = lazy(() => import('./casino/GamePage'))
 const CasinoHistory = lazy(() => import('./casino/CasinoHistory'))
 
@@ -34,10 +37,18 @@ export default function App() {
 
   const path = pathname.replace(/\/$/, '') || '/'
   const artwork = illustrations.find(({ id }) => path === `/casino/${id}`)
-  let page = <Museum />
+  const caseId = path.match(/^\/cases\/([a-zA-Z0-9_%.-]+)$/)?.[1]
+  const accountTab = path === '/account/collection' ? 'collection' : path === '/account/openings' ? 'openings' : 'wallet'
+  let page = accountTab === 'wallet' ? <Museum /> : <AccountPage tab={accountTab} />
   if (path === '/casino') page = <CasinoGallery />
   else if (path === '/casino/history') page = <CasinoHistory />
   else if (path === '/casino/plinko/history') page = <CasinoHistory game="plinko" />
+  else if (path === '/cases') page = <CasesPage />
+  else if (caseId) {
+    let decodedId = caseId
+    try { decodedId = decodeURIComponent(caseId) } catch { /* Let the API handle an unknown identifier. */ }
+    page = <CaseDetailPage key={decodedId} caseId={decodedId} />
+  }
   else if (artwork) page = <GamePage key={artwork.id} artwork={artwork} />
 
   return (
@@ -46,6 +57,15 @@ export default function App() {
         <Suspense fallback={<p className="p-8" role="status">Chargement…</p>}>{page}</Suspense>
       </WalletProvider>
     </NavigationContext.Provider>
+  )
+}
+
+function AccountPage({ tab }: { tab: AccountTab }) {
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-8">
+      <Link className="underline" href="/">Retour au musée</Link>
+      {supabase ? <AccountPanel client={supabase} tab={tab} /> : <p>Connexion indisponible.</p>}
+    </main>
   )
 }
 
@@ -98,6 +118,7 @@ function Museum() {
         <div className="flex flex-wrap items-center gap-4">
           <p>Les Barbares · Nuit de l’Info 2026</p>
           <Link className="font-semibold underline underline-offset-4" href="/casino">Galerie du casino</Link>
+          <Link className="font-semibold underline underline-offset-4" href="/cases">Caisses du musée</Link>
         </div>
         <div className="flex items-center gap-3">
           <p role="status">{status}</p>

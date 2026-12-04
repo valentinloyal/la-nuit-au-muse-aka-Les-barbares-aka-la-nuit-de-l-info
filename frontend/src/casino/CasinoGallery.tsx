@@ -16,6 +16,7 @@ export function CasinoGallery() {
             <p>Neuf jeux solo avec les jetons fictifs du musée.</p>
             <nav className="mt-4 flex flex-wrap gap-4" aria-label="Casino">
               <Link className="casino-gallery__back" href="/casino/history">Historique personnel</Link>
+              <Link className="casino-gallery__back" href="/cases">Caisses du musée</Link>
               <a className="casino-gallery__back" href="#regles">Règles générales</a>
             </nav>
           </div>

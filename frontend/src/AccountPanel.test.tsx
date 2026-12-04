@@ -25,6 +25,7 @@ function setup() {
 
 afterEach(() => {
   cleanup()
+  window.history.replaceState(null, '', '/')
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
 })
@@ -90,4 +91,15 @@ it('lit les données privées et modifie uniquement le pseudo avec le JWT couran
 
   fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }))
   expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
+})
+
+it('utilise le retour de connexion du musée depuis l’onglet Collection', async () => {
+  window.history.replaceState(null, '', '/account/collection')
+  const auth = setup()
+  fireEvent.click(await screen.findByRole('button', { name: 'Mot de passe oublié' }))
+  fireEvent.change(screen.getByLabelText('Adresse e-mail'), { target: { value: 'test@example.test' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Envoyer le lien' }))
+  await waitFor(() => expect(auth.resetPasswordForEmail).toHaveBeenCalledWith(
+    'test@example.test', { redirectTo: window.location.origin + '/' },
+  ))
 })

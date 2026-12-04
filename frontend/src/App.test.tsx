@@ -1,8 +1,23 @@
+import type { Session } from '@supabase/supabase-js'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
+const auth = vi.hoisted(() => ({ session: null as Session | null }))
+
+vi.mock('./supabase', () => ({
+  supabase: {
+    auth: {
+      onAuthStateChange: (callback: (event: 'INITIAL_SESSION', session: Session | null) => void) => {
+        callback('INITIAL_SESSION', auth.session)
+        return { data: { subscription: { unsubscribe: () => {} } } }
+      },
+    },
+  },
+}))
+
 beforeEach(() => {
+  auth.session = null
   vi.stubEnv('VITE_API_URL', '/api')
 })
 
@@ -74,4 +89,32 @@ it('navigue vers la galerie puis revient au musée via l’historique', async ()
   window.history.replaceState(null, '', '/')
   fireEvent(window, new PopStateEvent('popstate'))
   expect(screen.getByRole('heading', { name: 'La Nuit au Musée' })).toBeDefined()
+})
+
+it('donne accès aux caisses depuis le musée', () => {
+  render(<App />)
+  expect(screen.getByRole('link', { name: 'Caisses du musée' }).getAttribute('href')).toBe('/cases')
+})
+
+it.each([
+  ['/account/collection', 'Ma collection'],
+  ['/account/openings', 'Historique des ouvertures'],
+])('affiche l’onglet du compte demandé sur %s', async (path, label) => {
+  auth.session = { user: { id: 'visitor' }, access_token: 'fixture-token' } as Session
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url === '/api/collection/stats') {
+      return Response.json({
+        unlocked: 0, total: 0, historical: 0, future: 0, by_category: {}, by_rarity: {}, recent: [],
+      })
+    }
+    if (url.startsWith('/api/collection?') || url.startsWith('/api/cases/openings?')) {
+      return Response.json({ total: 0, items: [], cases: [] })
+    }
+    return Response.json({ balance: 0, active: false })
+  }))
+  window.history.replaceState(null, '', path)
+  render(<App />)
+
+  expect((await screen.findByRole('link', { name: label })).getAttribute('aria-current')).toBe('page')
+  expect(await screen.findByRole('heading', { name: label })).toBeDefined()
 })

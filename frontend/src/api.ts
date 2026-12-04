@@ -25,7 +25,7 @@ export async function api<T>(path: string, token?: string, options: RequestInit 
     throw new ApiError(response.status, detail)
   }
   return JSON.parse(body, (key, value: unknown, context?: { source?: string }) => {
-    if ((key === 'amount' || key === 'balance') && typeof value === 'number' && !Number.isSafeInteger(value)) {
+    if (['amount', 'balance', 'price', 'price_paid'].includes(key) && typeof value === 'number' && !Number.isSafeInteger(value)) {
       return context?.source ?? value
     }
     return value
