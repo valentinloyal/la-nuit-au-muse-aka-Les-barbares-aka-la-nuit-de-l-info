@@ -1,4 +1,8 @@
 import { useState } from 'react'
+import Sky from './components/Sky'
+import Timeline from './components/Timeline'
+import TopBar from './components/TopBar'
+import { achievements, FIRST_YEAR, LAST_YEAR } from './data/achievements'
 
 export default function App() {
   const [status, setStatus] = useState('')
@@ -16,16 +20,49 @@ export default function App() {
   }
 
   return (
-    <main className="mx-auto max-w-xl p-8">
-      <h1 className="text-3xl font-bold">La Nuit au Musée</h1>
-      <button
-        type="button"
-        onClick={checkApi}
-        className="mt-4 rounded bg-indigo-600 px-4 py-2 text-white"
-      >
-        Tester l’API
-      </button>
-      <p className="mt-2" role="status">{status}</p>
-    </main>
+    <div className="relative isolate min-h-screen overflow-x-clip">
+      <Sky />
+      <TopBar />
+
+      <header className="flex min-h-svh snap-start flex-col justify-end px-[max(5vw,20px)] pb-[12vh] pt-24 text-paper">
+        <p className="font-display text-sm font-semibold text-lavender">Les Barbares · Nuit de l’Info 2026</p>
+        <h1 className="mt-5 font-display text-[clamp(3.5rem,12vw,11rem)] font-extrabold leading-[0.86] tracking-[-0.055em]">
+          La Nuit
+          <br />
+          au Musée
+        </h1>
+        <p className="mt-8 max-w-2xl text-xl leading-relaxed text-paper/80 sm:text-2xl">
+          Quarante ans de réussites humaines. La visite commence dans la nuit de {FIRST_YEAR} et se termine au
+          grand jour, en {LAST_YEAR}.
+        </p>
+        <div className="mt-10 flex flex-wrap items-center gap-6">
+          <a
+            href={`#annee-${FIRST_YEAR}`}
+            className="rounded-full bg-paper px-8 py-4 font-display text-base font-semibold text-ink transition hover:scale-[1.03] active:scale-[0.98]"
+          >
+            Entrer au musée
+          </a>
+          <p className="font-display text-sm text-paper/70">Faites défiler vers le bas, glissez vers la droite</p>
+        </div>
+      </header>
+
+      <main>
+        <Timeline items={achievements} />
+      </main>
+
+      <footer className="sky-text flex flex-wrap items-center justify-between gap-4 px-[max(5vw,20px)] py-12 font-display text-sm">
+        <p>Les Barbares · Nuit de l’Info 2026</p>
+        <div className="flex items-center gap-3">
+          <p role="status">{status}</p>
+          <button
+            type="button"
+            onClick={checkApi}
+            className="rounded-full bg-ink px-5 py-2.5 font-semibold text-paper transition hover:opacity-85 active:scale-[0.97]"
+          >
+            Tester l’API
+          </button>
+        </div>
+      </footer>
+    </div>
   )
 }
