@@ -21,9 +21,9 @@ def postgres():
     if not container:
         pytest.skip("Set TEST_POSTGRES_CONTAINER to an empty, disposable PostgreSQL container")
 
-    def sql(statement, *, error=None):
+    def sql(statement, *, error=None, database="postgres"):
         result = subprocess.run(
-            ["docker", "exec", "-i", container, "psql", "-XAt", "-U", "postgres", "-d", "postgres",
+            ["docker", "exec", "-i", container, "psql", "-XAt", "-U", "postgres", "-d", database,
              "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose"],
             input=statement, text=True, capture_output=True, timeout=30, check=False,
         )
@@ -309,3 +309,78 @@ def test_casino_actions_serialize_and_cannot_cash_out_after_crash(postgres):
     postgres(f"select {casino_update(user, next_id, action_id)};", error="MC004")
     postgres(f"select {casino_update(user, next_id, None, expiring=True)};")
     assert postgres(f"select count(*) from public.transactions where reference_id = '{next_id}';") == "1"
+
+
+def test_migrations_upgrade_the_legacy_supabase_schema(postgres):
+    name = "museum_legacy_schema"
+    postgres(f"create database {name};")
+
+    def sql(statement, **options):
+        return postgres(statement, database=name, **options)
+
+    sql(f"""
+        create schema auth;
+        create table auth.users (id uuid primary key);
+        create function auth.uid() returns uuid language sql stable as $$
+            select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+        $$;
+        create table public.profiles (
+            id uuid primary key references auth.users (id) on delete cascade,
+            username text unique, avatar_url text,
+            created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+        );
+        create table public.wallets (
+            user_id uuid primary key references public.profiles (id) on delete cascade,
+            balance bigint not null default 0 check (balance >= 0), updated_at timestamptz not null default now()
+        );
+        create table public.transactions (
+            id uuid primary key default gen_random_uuid(),
+            user_id uuid not null references public.wallets (user_id) on delete cascade,
+            amount bigint not null check (amount <> 0),
+            type text not null, reference_id uuid, created_at timestamptz not null default now()
+        );
+        create table public.activity_sessions (
+            id uuid primary key, user_id uuid not null references public.profiles (id) on delete cascade,
+            page text not null check (page in ('casino','collection')),
+            started_at timestamptz not null default now(), last_heartbeat timestamptz not null default now(),
+            accumulated_seconds integer not null default 0 check (accumulated_seconds >= 0),
+            rewarded_minutes integer not null default 0 check (rewarded_minutes >= 0),
+            active boolean not null default true
+        );
+        create function public.handle_new_user() returns trigger
+            language plpgsql security definer set search_path = '' as $$
+        BEGIN
+            INSERT INTO public.profiles (id) VALUES (NEW.id);
+            INSERT INTO public.wallets (user_id) VALUES (NEW.id);
+            RETURN NEW;
+        END;
+        $$;
+        create trigger on_auth_user_created after insert on auth.users
+            for each row execute function public.handle_new_user();
+
+        insert into auth.users values ('{FIRST}');
+        update public.wallets set balance = 20 where user_id = '{FIRST}';
+        insert into public.transactions (user_id, amount, type) values ('{FIRST}', 20, 'game_reward');
+        insert into public.activity_sessions (id, user_id, page, accumulated_seconds, rewarded_minutes, started_at)
+            values ('{BETWEEN}', '{FIRST}', 'collection', 75, 1, now() - interval '100 seconds');
+    """)
+
+    for migration in sorted(MIGRATIONS.glob("*.sql")):
+        sql(f"begin;\n{migration.read_text()}\ncommit;")
+
+    assert sql(f"select balance from public.wallets where user_id = '{FIRST}';") == "20"
+    assert sql("select amount, idempotency_key is null, balance_after is null from public.transactions;") == "20|t|t"
+    assert sql("select active, accumulated_seconds, rewarded_minutes from public.activity_sessions;") == "f|75.000000|1"
+    assert sql("""
+        select count(*) from pg_trigger where tgrelid = 'auth.users'::regclass
+            and tgname in ('on_auth_user_created','create_museum_account');
+    """) == "1"
+    sql(f"insert into auth.users values ('{SECOND}');")
+    assert sql(f"select balance from public.wallets where user_id = '{SECOND}';") == "0"
+
+    start = activity(FIRST, SECOND, "start", page="'site'")
+    status = json.loads(sql(f"select {start};"))
+    assert status["seconds_to_reward"] == 45
+    played = json.loads(sql(f"select {casino_create(FIRST, 'plinko', RACE, payout=0)};"))
+    assert played["status"] == "COMPLETED"
+    assert sql(f"select balance from public.wallets where user_id = '{FIRST}';") == "10"

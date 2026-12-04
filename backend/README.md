@@ -46,6 +46,8 @@ supabase db push
 2. Dans **Authentication → URL Configuration**, indique l’URL du site et autorise les URL exactes de retour du frontend. Pour Vite, ajoute par exemple `http://localhost:5173/` et `http://127.0.0.1:5173/` si les deux adresses sont utilisées. Active la confirmation d’adresse e-mail et configure l’envoi des messages selon l’environnement. [Configuration des redirections Supabase](https://supabase.com/docs/guides/auth/redirect-urls)
 3. Configure les variables du backend et les variables publiques de React. Inscris un compte de test, confirme son e-mail, vérifie le pseudo, le solde initial à zéro et l’historique vide.
 
+Sur un projet créé avec le schéma initial du musée, les migrations complètent les tables existantes. Elles préservent les comptes, les soldes et l’historique, puis installent les RPC de règlement et de présence. Utilise le dry run pour examiner les migrations encore à appliquer.
+
 ## Comptes et portefeuille
 
 Les requêtes privées utilisent `Authorization: Bearer <access_token>`. Le SDK Supabase vérifie la signature avec les clés publiques JWKS ou auprès de GoTrue pour les jetons historiques HS256. L’API contrôle l’émetteur, l’audience, le sujet et l’état de la session auprès de GoTrue. L’API répond `401 invalid_access_token` si le jeton manque ou échoue à la vérification, et `503 auth_unavailable` lorsque Supabase Auth est indisponible.

@@ -49,7 +49,7 @@ begin
             end if;
         else
             select * into previous from public.activity_sessions
-                where user_id = p_user_id order by ordinal desc limit 1;
+                where user_id = p_user_id order by started_at desc, ordinal desc limit 1;
             if found then
                 if previous.active and
                     server_time - previous.last_heartbeat <= make_interval(secs => p_max_gap_seconds)
