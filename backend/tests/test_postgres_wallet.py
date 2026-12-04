@@ -244,3 +244,68 @@ def test_activity_single_stream_and_stale_takeover(postgres):
     assert open_session(other) == other
     postgres(f"select {activity(user, winner, 'heartbeat', sequence=1)};", error="MA004")
     assert postgres(f"select id from public.activity_sessions where user_id = '{user}' and active;") == other
+
+
+def casino_create(user, game, id, *, stake=10, payout=0, status="COMPLETED", duration=0):
+    return (f"public.casino_create('{user}', '{id}', '{game}', {stake}, '{{}}', '{{}}', '{{}}', "
+            f"{payout}, '{status}', {duration})")
+
+
+def casino_update(user, id, action_id, *, version=0, expiring=False, action="cashout", payout=0):
+    operation = f"'{action_id}'" if action_id else "null"
+    return (f"public.casino_update('{user}', '{id}', {version}, {operation}, '{action}', {str(expiring).lower()}, "
+            f"'{{}}', '{{}}', {payout}, 'COMPLETED', 0)")
+
+
+def test_casino_settlement_is_atomic_and_idempotent(postgres):
+    user = "40000000-0000-4000-8000-000000000001"
+    round_id = "40000000-0000-4000-8000-000000000002"
+    unfunded = "40000000-0000-4000-8000-000000000003"
+    postgres(f"insert into auth.users values ('{user}');")
+    postgres(f"select {mutation(user, 12, 'credit', 'casino-seed')};")
+    create = casino_create(user, "dice", round_id, payout=20)
+
+    for role in ("anon", "authenticated"):
+        postgres(f"set role {role}; select {create};", error="42501")
+        postgres(f"set role {role}; select * from public.casino_rounds;", error="42501")
+        postgres(f"set role {role}; select * from public.casino_actions;", error="42501")
+    statement = f"set role service_role; select {create};"
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, replay = list(pool.map(postgres, (statement, statement)))
+    assert first == replay
+    assert "private_state" not in first
+    postgres(f"select {casino_create(user, 'dice', round_id, stake=11)};", error="MW003")
+    postgres(f"select {casino_create(user, 'dice', unfunded)};", error="MC002")
+    postgres(f"update public.casino_rounds set created_at = clock_timestamp() - interval '1 second' where user_id = '{user}';")
+    postgres(f"select {casino_create(user, 'dice', unfunded, stake=23, payout=100)};", error="MW004")
+    assert postgres(f"select count(*) from public.casino_rounds where user_id = '{user}';") == "1"
+    assert postgres(f"select balance from public.wallets where user_id = '{user}';") == "22"
+    assert postgres(f"select count(*) from public.transactions where reference_id = '{round_id}';") == "2"
+
+
+def test_casino_actions_serialize_and_cannot_cash_out_after_crash(postgres):
+    user = "50000000-0000-4000-8000-000000000001"
+    id = "50000000-0000-4000-8000-000000000002"
+    action_id = "50000000-0000-4000-8000-000000000003"
+    next_id = "50000000-0000-4000-8000-000000000004"
+    postgres(f"insert into auth.users values ('{user}');")
+    postgres(f"select {mutation(user, 30, 'credit', 'crash-seed')};")
+    create = casino_create(user, "crash", id, status="RUNNING", duration=16000)
+    postgres(f"select {create};")
+    postgres(f"select {casino_create(user, 'crash', next_id, status='RUNNING', duration=16000)};", error="MC001")
+    postgres(f"select {casino_update(FIRST, id, action_id)};", error="MC003")
+    assert postgres(f"select public.casino_snapshot('{FIRST}', '{id}', null) is null;") == "t"
+
+    cashout = f"select {casino_update(user, id, action_id)};"
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, second = list(pool.map(postgres, (cashout, cashout)))
+    assert first == second
+    assert json.loads(first)["result"]["cashed_out"]
+    postgres(f"select {casino_update(user, id, action_id, action='roll')};", error="MW003")
+    postgres(f"select {casino_update(user, id, next_id)};", error="MC005")
+
+    postgres(f"update public.casino_rounds set created_at = clock_timestamp() - interval '1 second' where user_id = '{user}';")
+    postgres(f"select {casino_create(user, 'crash', next_id, status='RUNNING', duration=0)};")
+    postgres(f"select {casino_update(user, next_id, action_id)};", error="MC004")
+    postgres(f"select {casino_update(user, next_id, None, expiring=True)};")
+    assert postgres(f"select count(*) from public.transactions where reference_id = '{next_id}';") == "1"
