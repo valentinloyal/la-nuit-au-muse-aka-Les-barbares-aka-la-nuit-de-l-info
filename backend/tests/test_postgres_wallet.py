@@ -179,8 +179,8 @@ def test_activity_rate_limits_replays_and_carries_only_validated_time(postgres):
             where user_id = '{user}' and id = '{id}';
         """)
 
-    start = record("start", page="'casino'")
-    assert record("start", page="'casino'") == start
+    start = record("start", page="'site'")
+    assert record("start", page="'site'") == start
     record("start", page="'collection'", error="MW003")
     record("start", id=next_session, page="'collection'", error="MA001")
     record("heartbeat", sequence=1, error="MA002")
@@ -201,7 +201,7 @@ def test_activity_rate_limits_replays_and_carries_only_validated_time(postgres):
     stopped = record("stop")
     assert stopped["accumulated_seconds"] == remainder
     assert record("stop") == stopped
-    assert record("start", page="'casino'") == stopped
+    assert record("start", page="'site'") == stopped
 
     switched = record("start", id=next_session, page="'collection'")
     assert switched["accumulated_seconds"] == remainder
@@ -211,8 +211,8 @@ def test_activity_rate_limits_replays_and_carries_only_validated_time(postgres):
         replays = list(pool.map(lambda _: record("heartbeat", id=next_session, sequence=1), range(2)))
     assert replays[0] == replays[1]
     assert replays[0]["rewarded_minutes"] == 1
-    assert postgres(f"select balance from public.wallets where user_id = '{user}';") == "5"
-    assert postgres(f"select amount, type from public.transactions where user_id = '{user}';") == "5|activity_reward"
+    assert postgres(f"select balance from public.wallets where user_id = '{user}';") == "10"
+    assert postgres(f"select amount, type from public.transactions where user_id = '{user}';") == "10|activity_reward"
 
 
 def test_activity_single_stream_and_stale_takeover(postgres):

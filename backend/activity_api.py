@@ -9,8 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from accounts_api import Database
 from auth import CurrentAccount
 
-router = APIRouter(prefix="/api/wallet/activity")
-ActivityPage = Literal["casino", "collection"]
+router = APIRouter(prefix="/api")
+ActivityPage = Literal["site", "casino", "collection"]
 
 
 class ActivityRequest(BaseModel):
@@ -35,6 +35,7 @@ class ActivityStatus(BaseModel):
     accumulated_seconds: float
     rewarded_minutes: int
     heartbeat_sequence: int
+    seconds_to_reward: int | None = None
 
 
 def _max_gap() -> int:
@@ -62,16 +63,19 @@ def _record(
     }).execute().data
 
 
-@router.post("/start", response_model=ActivityStatus)
+@router.post("/activity/start", response_model=ActivityStatus)
+@router.post("/wallet/activity/start", response_model=ActivityStatus, include_in_schema=False)
 def start_activity(payload: ActivityStart, account: CurrentAccount, database: Database):
     return _record(account, database, payload.session_id, "start", page=payload.page)
 
 
-@router.post("/heartbeat", response_model=ActivityStatus)
+@router.post("/activity/heartbeat", response_model=ActivityStatus)
+@router.post("/wallet/activity/heartbeat", response_model=ActivityStatus, include_in_schema=False)
 def activity_heartbeat(payload: ActivityHeartbeat, account: CurrentAccount, database: Database):
     return _record(account, database, payload.session_id, "heartbeat", sequence=payload.sequence)
 
 
-@router.post("/stop", response_model=ActivityStatus)
+@router.post("/activity/stop", response_model=ActivityStatus)
+@router.post("/wallet/activity/stop", response_model=ActivityStatus, include_in_schema=False)
 def stop_activity(payload: ActivityRequest, account: CurrentAccount, database: Database):
     return _record(account, database, payload.session_id, "stop")
