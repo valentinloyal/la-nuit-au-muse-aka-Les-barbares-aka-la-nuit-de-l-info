@@ -14,8 +14,14 @@ import { Link } from './navigation'
 import { NavigationContext } from './navigationContext'
 import { supabase } from './supabase'
 import { WalletProvider } from './wallet/WalletProvider'
+import { SalonLayout } from './salon/SalonLayout'
 
 const CasesPage = lazy(() => import('./cases/CasesPage'))
+const accountTabs: Record<string, AccountTab | undefined> = {
+  '/account': 'wallet',
+  '/account/collection': 'collection',
+  '/account/openings': 'openings',
+}
 const CaseDetailPage = lazy(() => import('./cases/CaseDetailPage'))
 const GamePage = lazy(() => import('./casino/GamePage'))
 const CasinoHistory = lazy(() => import('./casino/CasinoHistory'))
@@ -43,8 +49,8 @@ export default function App() {
   const path = pathname.replace(/\/$/, '') || '/'
   const artwork = illustrations.find(({ id }) => path === `/casino/${id}`)
   const caseId = path.match(/^\/cases\/([a-zA-Z0-9_%.-]+)$/)?.[1]
-  const accountTab = path === '/account/collection' ? 'collection' : path === '/account/openings' ? 'openings' : 'wallet'
-  let page = accountTab === 'wallet' ? <Museum /> : <AccountPage tab={accountTab} />
+  const accountTab = accountTabs[path]
+  let page = accountTab ? <AccountPage tab={accountTab} /> : <Museum />
   if (path === '/casino') page = <CasinoGallery />
   else if (path === '/casino/history') page = <CasinoHistory />
   else if (path === '/casino/plinko/history') page = <CasinoHistory game="plinko" />
@@ -65,12 +71,18 @@ export default function App() {
   )
 }
 
+const accountIntro: Record<AccountTab, { eyebrow: string; intro: string }> = {
+  wallet: { eyebrow: 'Votre visite', intro: 'Votre solde de jetons, votre pseudo et toutes vos transactions.' },
+  collection: { eyebrow: 'Étape 3 · Collectionner', intro: 'Tous les événements obtenus en ouvrant les caisses, et ceux qu’il reste à découvrir.' },
+  openings: { eyebrow: 'Étape 3 · Collectionner', intro: 'Chaque caisse ouverte, avec le prix payé et l’événement obtenu.' },
+}
+
 function AccountPage({ tab }: { tab: AccountTab }) {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8">
-      <Link className="underline" href="/">Retour au musée</Link>
-      {supabase ? <AccountPanel client={supabase} tab={tab} /> : <p>Connexion indisponible.</p>}
-    </main>
+    <SalonLayout back={{ href: '/', label: 'Retour au musée' }} title="Mon compte"
+      eyebrow={accountIntro[tab].eyebrow} intro={<p>{accountIntro[tab].intro}</p>}>
+      {supabase ? <AccountPanel client={supabase} tab={tab} hideHeading /> : <p>Connexion indisponible.</p>}
+    </SalonLayout>
   )
 }
 
@@ -176,11 +188,6 @@ function Museum() {
           </button>
         </div>
       </footer>
-      {supabase && (
-        <section aria-label="Compte" className="sky-text px-[max(5vw,20px)] pb-12">
-          <AccountPanel client={supabase} />
-        </section>
-      )}
     </div>
   )
 }

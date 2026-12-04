@@ -7,7 +7,6 @@ import { CollectionFilters } from './CollectionFilters'
 import { CollectionStats } from './CollectionStats'
 import { EventGrid } from './EventGrid'
 
-import '../cases/MuseumCases.css'
 
 const limit = 12
 
@@ -28,7 +27,7 @@ export default function CollectionTab({ token }: { token: string }) {
   }
 
   return (
-    <div className="museum-theme account-collection">
+    <div className="account-collection">
       <h2>Ma collection</h2>
       {stats.data ? <CollectionStats stats={stats.data} /> : <LoadState error={stats.error} retry={stats.retry} />}
       <section className="museum-panel" aria-label="Inventaire">

@@ -88,7 +88,7 @@ describe('Caisses', () => {
       expect(within(row).getByText(`${price} jetons`)).toBeTruthy()
       expect(within(row).getByText('1 événement accessible')).toBeTruthy()
     }
-    expect(screen.getByText('450 jetons')).toBeTruthy()
+    expect(screen.getByRole('complementary', { name: 'Portefeuille' }).textContent).toContain('Solde · 450 jetons fictifs')
     expect(screen.getByRole('link', { name: 'Ma collection' }).getAttribute('href')).toBe('/account/collection')
     expect(screen.getByRole('link', { name: 'Historique des ouvertures' })).toBeTruthy()
     expect(new Headers(fetch.mock.calls[0][1].headers).get('Authorization')).toBe('Bearer verified')

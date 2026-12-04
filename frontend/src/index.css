@@ -11,6 +11,11 @@
   --color-night: #0a1a6e;
   --color-sky: #86a8ff;
   --color-lavender: #e7a3f2;
+  --color-abyss: #050a2a;
+  --color-deep: #0d1755;
+  --color-surface: #121f66;
+  --color-line: #2a3a8f;
+  --color-gold: #f6c453;
 }
 
 html {
@@ -104,6 +109,30 @@ html { scroll-snap-type: y proximity; }
 
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Solde et présence, dans la barre du haut à gauche du bouton casino ---------------------------- */
+.wallet-dock {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  height: 3rem;
+  padding: 0 1rem;
+  border: 1px solid var(--color-gold);
+  border-radius: 999px;
+  background: var(--color-deep);
+  color: var(--color-paper);
+  font-family: var(--font-display);
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 10px 30px -10px rgb(0 0 0 / .6);
+}
+.wallet-dock strong { font-weight: 700; color: var(--color-gold); }
+.wallet-dock__presence { color: color-mix(in srgb, var(--color-paper) 70%, transparent); font-size: .75rem; }
+.wallet-dock__reward:empty { display: none; }
+.wallet-dock__reward { padding: .1rem .55rem; border-radius: 999px; background: var(--color-gold); color: var(--color-ink); font-weight: 700; }
+@media (max-width: 56rem) { .wallet-dock__presence { display: none; } }
+@media (max-width: 40rem) { .wallet-dock { padding: 0 .75rem; font-size: .75rem; } }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

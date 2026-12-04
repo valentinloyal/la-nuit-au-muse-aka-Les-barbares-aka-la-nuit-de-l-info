@@ -8,6 +8,8 @@ const PIPS = [
   [], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8],
 ]
 const MULTIPLIERS = [8, 3, 1, 0, 0, 0, 1, 3, 8]
+const BURST = [0, 45, 90, 135, 180, 225, 270, 315]
+const SLOT_FILLER = ['étoile', 'gemme', 'cœur', 'étoile', 'cœur', 'gemme', 'étoile', 'gemme'].map((name, slot) => ({ name, id: `defile-${slot}` }))
 
 function numeric(value: unknown, fallback = 0) {
   return typeof value === 'number' ? value : fallback
@@ -46,6 +48,27 @@ function CasinoSymbol({ name }: { name: string }) {
   </svg>
 }
 
+const PLINKO_ROW = 0.17
+const PLINKO_STAGGER = 0.28
+const BALL_COLORS = ['#ffd484', '#79cbbb', '#e7a3f2', '#f3a5b6']
+
+/** Trajet d’une bille : un petit rebond en arc sur chaque rangée de clous, puis la chute dans la case. */
+function plinkoTrack(path: number[]) {
+  let right = 0
+  let previous = { x: 132, y: 22 }
+  const segments: string[] = []
+  const pegs: { x: number; y: number; id: string }[] = []
+  path.forEach((step, row) => {
+    pegs.push({ x: 132 + (2 * right - row) * 14, y: 46 + row * 20, id: `clou-${row}` })
+    right += step
+    const next = { x: 132 + (2 * right - row - 1) * 14, y: 60 + row * 20 }
+    const hop = row === 0 ? 4 : 9
+    segments.push(`Q ${(previous.x + next.x) / 2} ${previous.y - hop} ${next.x} ${next.y}`)
+    previous = next
+  })
+  return { d: `M 132 22 ${segments.join(' ')} L ${previous.x} 206`, pegs }
+}
+
 function Plinko({ result }: { result?: Round['result'] }) {
   const values: unknown[] = Array.isArray(result?.balls) ? result.balls : [result]
   const drops = values.flatMap((value) => {
@@ -55,33 +78,38 @@ function Plinko({ result }: { result?: Round['result'] }) {
     return [{ pocket, path: numbers(value.path) }]
   })
   const hits = MULTIPLIERS.map((_, index) => drops.filter(({ pocket }) => index === pocket).length)
+  const tracks = drops.map(({ path }, index) => ({
+    ...plinkoTrack(path), id: `bille-${index}`, delay: index * PLINKO_STAGGER, duration: (path.length + 1) * PLINKO_ROW,
+  }))
+  const landing = MULTIPLIERS.map((_, pocket) => {
+    const first = drops.findIndex((drop) => drop.pocket === pocket)
+    return first < 0 ? 0 : tracks[first].delay + tracks[first].duration
+  })
 
   return (
     <div className="w-full max-w-[25rem]">
-      <svg viewBox="0 0 264 222" className="w-full" aria-hidden="true">
+      <svg viewBox="0 0 264 222" className="w-full overflow-visible" aria-hidden="true">
         {Array.from({ length: 8 }, (_, row) => (
           <g key={row}>{Array.from({ length: row + 1 }, (_, peg) => (
-            <circle key={peg} cx={132 + (2 * peg - row) * 14} cy={46 + row * 20} r="3" fill="#dbc2ff" />
+            <circle key={peg} cx={132 + (2 * peg - row) * 14} cy={46 + row * 20} r="3" fill="#e7a3f2" />
           ))}</g>
         ))}
-        {drops.length === 0 && <circle cx="132" cy="28" r="7" fill="#ffd484" />}
-        {drops.map(({ path }, index) => {
-          const coordinates = path.map((_direction, row) => {
-            const right = path.slice(0, row + 1).reduce((sum, step) => sum + step, 0)
-            return `L ${132 + (2 * right - row - 1) * 14} ${40 + (row + 1) * 20}`
-          })
-          return <circle key={index} className="plinko-ball" r="7"
-            fill={['#ffd484', '#79cbbb', '#dbc2ff', '#f3a5b6'][index % 4]}
-            style={{
-              offsetPath: `path("M 132 28 ${coordinates.join(' ')}")`,
-              animationDelay: `${index * 100}ms`,
-            }} />
-        })}
+        {tracks.map(({ id, pegs, delay }) => pegs.map((peg, row) => (
+          <circle key={`${id}-${peg.id}`} className="plinko-peg-hit" cx={peg.x} cy={peg.y} r="3"
+            style={{ animationDelay: `${delay + (row + 0.85) * PLINKO_ROW}s` }} />
+        )))}
+        {drops.length === 0 && <circle className="plinko-idle" cx="132" cy="22" r="7" fill="#ffd484" />}
+        {tracks.map(({ id, d, delay, duration }, index) => (
+          <circle key={id} className="plinko-ball" r="7"
+            fill={BALL_COLORS[index % BALL_COLORS.length]}
+            style={{ offsetPath: `path("${d}")`, animationDelay: `${delay}s`, animationDuration: `${duration}s` }} />
+        ))}
       </svg>
       <ol className="grid grid-cols-9 gap-1 text-center text-xs">
         {MULTIPLIERS.map((value, index) => (
           <li key={index} aria-label={`Case ${index + 1}, multiplicateur ${value}, ${hits[index]} bille(s)`}
-            className={hits[index] ? 'rounded bg-[#ffd484] py-1 font-bold text-[#211730]' : 'rounded bg-[#211730] py-1'}>
+            style={hits[index] ? { animationDelay: `${landing[index]}s` } : undefined}
+            className={hits[index] ? 'plinko-pocket plinko-pocket--hit rounded py-1 font-bold' : 'plinko-pocket rounded py-1'}>
             {value}×
             {drops.length > 1 && hits[index] > 0 && <span className="block" aria-hidden="true">{hits[index]}</span>}
           </li>
@@ -106,18 +134,25 @@ function Crash({ round, rocket }: { round: Round | null; rocket: string }) {
     <div className="w-full max-w-[25rem]">
       <div className="relative">
         <svg viewBox="0 0 280 150" className="w-full" aria-hidden="true">
-          <path d="M24 20v104h232M24 90h232M24 56h232" fill="none" stroke="#715589" strokeWidth="1.5" />
+          <path d="M24 20v104h232M24 90h232M24 56h232" fill="none" stroke="#2a3a8f" strokeWidth="1.5" />
           <clipPath id="crash-progress">
             <rect className="crash-rocket" x="24" y="0" width="230" height="150"
               style={{ transform: `scaleX(${progress})`, transformOrigin: '24px 0' }} />
           </clipPath>
           <path d="M24 124 Q139 124 254 29" stroke={crashed ? '#f3a5b6' : '#9ad9c9'}
             strokeWidth="4" fill="none" clipPath="url(#crash-progress)" />
-          <image className="crash-rocket" href={rocket} width="36" height="36" x="-18" y="-18"
-            style={{ transform: `translate(${x}px, ${y}px)` }} />
+          <g className="crash-rocket" style={{ transform: `translate(${x}px, ${y}px)` }}>
+            {!crashed && <circle className="crash-flame" r="7" cx="-14" cy="10" fill="#ffb347" />}
+            <image className={crashed ? 'crash-ship crash-ship--down' : 'crash-ship'} href={rocket} width="36" height="36" x="-18" y="-18" />
+            {crashed && <g className="crash-burst">{BURST.map((angle) => (
+              <line key={angle} x1="0" y1="0" x2="0" y2="-22" stroke="#f3a5b6" strokeWidth="3" strokeLinecap="round"
+                transform={`rotate(${angle})`} />
+            ))}</g>}
+            {round?.result.cashed_out === true && <circle className="crash-cashout" r="20" fill="none" stroke="#ffd484" strokeWidth="3" />}
+          </g>
         </svg>
       </div>
-      <p className="text-center text-3xl tabular-nums">{moneyMultiplier(value)}</p>
+      <p key={value} className="crash-multiplier text-center text-3xl tabular-nums" data-crashed={crashed}>{moneyMultiplier(value)}</p>
       {crashed && <p className="text-center">La fusée s’est arrêtée.</p>}
       {round?.result.cashed_out === true && <p className="text-center">Gain encaissé.</p>}
     </div>
@@ -130,19 +165,25 @@ function Cards({ label, cards, score, hidden }: { label: string; cards: string[]
   return (
     <div>
       <p className="mb-2">{label}{typeof score === 'number' && ` · ${score}`}</p>
-      <ul className="flex flex-wrap gap-2">
+      <ul className="game-hand flex flex-wrap gap-2">
         {cards.map((card, index) => {
           const suit = card.slice(-1)
           const rank = card.slice(0, -1)
-          return <li key={card} style={{ animationDelay: `${index * 80}ms` }} className="game-card"
-            aria-label={`${rank} de ${suits[suit]}`}>
-            <span aria-hidden="true">{rank} {glyphs[suit]}</span>
+          return <li key={card} style={{ animationDelay: `${index * 160}ms` }} className="game-card"
+            data-red={suit === 'H' || suit === 'D'} aria-label={`${rank} de ${suits[suit]}`}>
+            <span aria-hidden="true" className="game-card__corner">{rank}<br />{glyphs[suit]}</span>
+            <span aria-hidden="true" className="game-card__suit">{glyphs[suit]}</span>
           </li>
         })}
         {hidden && <li className="game-card game-card--hidden" aria-label="Carte du croupier masquée"><span aria-hidden="true">◆</span></li>}
       </ul>
     </div>
   )
+}
+
+function colorName(number: number) {
+  if (number === 0) return 'verte'
+  return RED.has(number) ? 'rouge' : 'noire'
 }
 
 function RouletteWheel({ result }: { result?: Round['result'] }) {
@@ -162,15 +203,87 @@ function RouletteWheel({ result }: { result?: Round['result'] }) {
               <text x="120" y="29" textAnchor="middle" fill="#fff3e0" fontSize="8">{slot}</text>
             </g>
           ))}
-          <circle cx="120" cy="120" r="66" fill="#513466" stroke="#d89c61" strokeWidth="4" />
+          <circle cx="120" cy="120" r="66" fill="#121f66" stroke="#d89c61" strokeWidth="4" />
           <path d="M120 75v90m-45-45h90" stroke="#d89c61" strokeWidth="4" />
           <circle cx="120" cy="120" r="12" fill="#ffd484" />
         </g>
-        <circle className={number >= 0 ? 'roulette-ball' : undefined} cx="120" cy="11" r="5" fill="#fff3e0" />
+        <path d="M112 0h16l-8 12Z" fill="#ffd484" />
+        <g className={number >= 0 ? 'roulette-ball' : undefined}>
+          <circle cx="120" cy="20" r="5" fill="#fff3e0" />
+        </g>
       </svg>
-      {number >= 0 && <p className="text-center text-xl">Case {number} · {number === 0 ? 'verte' : RED.has(number) ? 'rouge' : 'noire'}</p>}
+      {number >= 0 && <p className="roulette-result text-center text-xl">Case {number} · {colorName(number)}</p>}
     </div>
   )
+}
+
+function ResultVisual({ game, round, artwork }: { game: string; round: Round | null; artwork: string }) {
+  const result = round?.result
+  if (!round || !result) return <img src={artwork} alt="" width="128" height="128" />
+  if (game === 'dice') {
+    const number = numeric(result.number)
+    return <div className="w-full max-w-[22rem]">
+      <div className="relative my-5 h-2 rounded-full bg-[#050a2a]" aria-hidden="true">
+        <span className="dice-marker" style={{ '--position': `${(number - 1) / 99 * 100}%` } as CSSProperties} />
+      </div>
+      <div className="flex justify-between"><span>1</span><strong className="dice-result">Tirage {number}</strong><span>100</span></div>
+    </div>
+  }
+  if (game === 'coin-flip') {
+    return <div className="game-coin-toss text-center">
+      <div className="game-coin" style={{ '--face': result.side === 'face' ? '180deg' : '0deg' } as CSSProperties}>
+        <img src={artwork} alt="" width="128" height="128" />
+        <img className="game-coin__reverse" src={coinFace} alt="" width="128" height="128" />
+      </div>
+      <span className="game-coin__shadow" aria-hidden="true" />
+      <p className="game-coin__result font-bold capitalize">{String(result.side)}</p>
+    </div>
+  }
+  if (game === 'slots') {
+    return <div className="flex flex-wrap justify-center gap-2">
+      {words(result.reels).map((name, index) => ({ name, id: `rouleau-${index}`, duration: 0.9 + index * 0.35 })).map(({ name, id, duration }) => (
+        <div className="game-reel" key={id}>
+          <div className="game-reel__strip" style={{ animationDuration: `${duration}s` }}>
+            {SLOT_FILLER.map((filler) => (
+              <div className="game-reel__cell" key={filler.id} aria-hidden="true"><CasinoSymbol name={filler.name} /></div>
+            ))}
+            <div className="game-reel__cell game-reel__symbol"><CasinoSymbol name={name} /><p className="capitalize">{name}</p></div>
+          </div>
+        </div>
+      ))}
+    </div>
+  }
+  if (game === 'blackjack') {
+    return <div className="grid gap-5">
+      <Cards label="Croupier" cards={words(result.dealer)} score={result.dealer_total} hidden={round.status === 'RUNNING'} />
+      <Cards label="Votre main" cards={words(result.player)} score={result.player_total} />
+    </div>
+  }
+  if (game === 'rock-paper-scissors') {
+    return <div className="flex flex-wrap justify-center gap-6 text-center">
+      <div className="game-choice"><p>Vous</p><div className="game-choice__hand"><CasinoSymbol name={String(result.player)} /></div><p>{String(result.player)}</p></div>
+      <div className="game-choice game-choice--opponent"><p>Musée</p><div className="game-choice__hand"><CasinoSymbol name={String(result.opponent)} /></div><p>{String(result.opponent)}</p></div>
+    </div>
+  }
+  const dice = numbers(result.dice).map((value, index) => ({ value, id: `de-${index}`, delay: index * 120 }))
+  return <div className="text-center">
+    <div className="mb-3 flex justify-center gap-3">
+      {dice.map(({ value, id, delay }) => <div key={id} className="game-die" style={{ animationDelay: `${delay}ms` }}><DiceFace value={value} /></div>)}
+    </div>
+    <p>Total {String(result.total)}</p>
+    <p>{result.point == null ? 'Premier lancer' : `Point à refaire · ${result.point}`}</p>
+  </div>
+}
+
+const CONFETTI = Array.from({ length: 12 }, (_, index) => index)
+/** Moment où le résultat est visible, pour lancer les confettis après l’animation du jeu. */
+const REVEAL: Record<string, number> = {
+  plinko: 1.6, roulette: 3.2, slots: 1.7, 'coin-flip': 1.2, dice: 1.1, 'rock-paper-scissors': 1.3, craps: 0.9, blackjack: 0.5, crash: 0.5,
+}
+
+function roundOutcome(round: Round | null) {
+  if (!round || round.status === 'RUNNING') return undefined
+  return round.payout > round.stake ? 'win' : 'lose'
 }
 
 export function GameVisual({ game, round, artwork, motion }: {
@@ -181,55 +294,16 @@ export function GameVisual({ game, round, artwork, motion }: {
   if (game === 'plinko') visual = <Plinko result={result} />
   else if (game === 'crash') visual = <Crash round={round} rocket={artwork} />
   else if (game === 'roulette') visual = <RouletteWheel result={result} />
-  else if (!result) visual = <img src={artwork} alt="" width="128" height="128" />
-  else if (game === 'dice') {
-    const number = numeric(result.number)
-    visual = <div className="w-full max-w-[22rem]">
-      <div className="relative my-5 h-2 rounded-full bg-[#211730]" aria-hidden="true">
-        <span className="dice-marker" style={{ '--position': `${(number - 1) / 99 * 100}%` } as CSSProperties} />
-      </div>
-      <div className="flex justify-between"><span>1</span><strong>Tirage {number}</strong><span>100</span></div>
-    </div>
-  } else if (game === 'coin-flip') {
-    visual = <div className="text-center">
-      <div className="game-coin" style={{ '--face': result.side === 'face' ? '180deg' : '0deg' } as CSSProperties}>
-        <img src={artwork} alt="" width="128" height="128" />
-        <img className="game-coin__reverse" src={coinFace} alt="" width="128" height="128" />
-      </div>
-      <p className="font-bold capitalize">{String(result.side)}</p>
-    </div>
-  } else if (game === 'slots') {
-    visual = <div className="flex flex-wrap justify-center gap-2">
-      {words(result.reels).map((name, index) => (
-        <div className="game-reel" key={index}>
-          <div className="game-reel__symbol" style={{ animationDelay: `${index * 130}ms` }}>
-            <CasinoSymbol name={name} /><p className="capitalize">{name}</p>
-          </div>
-        </div>
-      ))}
-    </div>
-  } else if (game === 'blackjack') {
-    visual = <div className="grid gap-5">
-      <Cards label="Croupier" cards={words(result.dealer)} score={result.dealer_total} hidden={round.status === 'RUNNING'} />
-      <Cards label="Votre main" cards={words(result.player)} score={result.player_total} />
-    </div>
-  } else if (game === 'rock-paper-scissors') {
-    visual = <div className="flex flex-wrap justify-center gap-6 text-center">
-      <div className="game-choice"><p>Vous</p><CasinoSymbol name={String(result.player)} /><p>{String(result.player)}</p></div>
-      <div className="game-choice"><p>Musée</p><CasinoSymbol name={String(result.opponent)} /><p>{String(result.opponent)}</p></div>
-    </div>
-  } else {
-    visual = <div className="text-center">
-      <div className="mb-3 flex justify-center gap-3">
-        {numbers(result.dice).map((value, index) => <div key={index} className="casino-gallery__animated"><DiceFace value={value} /></div>)}
-      </div>
-      <p>Total {String(result.total)}</p>
-      <p>{result.point == null ? 'Premier lancer' : `Point à refaire · ${result.point}`}</p>
-    </div>
-  }
+  else visual = <ResultVisual game={game} round={round} artwork={artwork} />
+  const outcome = roundOutcome(round)
   return (
-    <div className={`game-stage casino-gallery__artwork ${motion ? '' : 'game-stage--still'}`} data-game={game}>
-      <div key={round ? `${round.id}:${round.version}` : game} className="grid w-full place-items-center p-5">{visual}</div>
+    <div className={`game-stage casino-gallery__artwork ${motion ? '' : 'game-stage--still'}`} data-game={game} data-outcome={outcome}>
+      <div key={round ? `${round.id}:${round.version}` : game} className="grid w-full place-items-center p-5">
+        {visual}
+        {outcome === 'win' && <div className="game-confetti" aria-hidden="true">
+          {CONFETTI.map((piece) => <span key={piece} style={{ '--angle': `${piece * 30}deg`, animationDelay: `${REVEAL[game] ?? 0.5}s` } as CSSProperties} />)}
+        </div>}
+      </div>
     </div>
   )
 }

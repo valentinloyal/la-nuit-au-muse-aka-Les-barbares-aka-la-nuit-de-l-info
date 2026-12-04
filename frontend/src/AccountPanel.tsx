@@ -10,8 +10,8 @@ export type AccountTab = 'wallet' | 'collection' | 'openings'
 
 type Mode = 'signin' | 'signup' | 'forgot' | 'recovery'
 
-const field = 'rounded border border-slate-400 px-3 py-2'
-const button = 'rounded bg-indigo-600 px-4 py-2 text-white disabled:opacity-50'
+const field = 'salon-input'
+const button = 'salon-button justify-self-start'
 const actionLabels = {
   signin: 'Se connecter',
   signup: 'Créer un compte',
@@ -19,7 +19,11 @@ const actionLabels = {
   recovery: 'Enregistrer le mot de passe',
 }
 
-export function AccountPanel({ client, tab = 'wallet' }: { client: SupabaseClient; tab?: AccountTab }) {
+export function AccountPanel({ client, tab = 'wallet', hideHeading = false }: {
+  client: SupabaseClient
+  tab?: AccountTab
+  hideHeading?: boolean
+}) {
   const [session, setSession] = useState<Session | null>(null)
   const [mode, setMode] = useState<Mode>('signin')
   const [ready, setReady] = useState(false)
@@ -96,13 +100,13 @@ export function AccountPanel({ client, tab = 'wallet' }: { client: SupabaseClien
   }
 
   return (
-    <section className="mt-8 border-t border-slate-300 pt-6" aria-labelledby="account-heading">
-      <h2 id="account-heading" className="mb-4 text-2xl font-semibold">Mon compte</h2>
+    <section aria-labelledby="account-heading">
+      <h2 id="account-heading" className={hideHeading ? 'sr-only' : 'mb-4'}>Mon compte</h2>
       {!ready && <p>Chargement de la session…</p>}
       {ready && session && mode !== 'recovery' && (
         <>
-          <nav className="mb-5 flex flex-wrap gap-4 underline" aria-label="Mon compte">
-            <Link href="/" aria-current={tab === 'wallet' ? 'page' : undefined}>Portefeuille</Link>
+          <nav className="account-tabs" aria-label="Mon compte">
+            <Link href="/account" aria-current={tab === 'wallet' ? 'page' : undefined}>Portefeuille</Link>
             <Link href="/account/collection" aria-current={tab === 'collection' ? 'page' : undefined}>Ma collection</Link>
             <Link href="/account/openings" aria-current={tab === 'openings' ? 'page' : undefined}>Historique des ouvertures</Link>
           </nav>
@@ -111,20 +115,20 @@ export function AccountPanel({ client, tab = 'wallet' }: { client: SupabaseClien
             {tab === 'collection' && <CollectionTab key={session.user.id} token={session.access_token} />}
             {tab === 'openings' && <CaseHistoryTab key={session.user.id} token={session.access_token} />}
           </Suspense>
-          <button type="button" className="mt-5 underline" disabled={pending} onClick={signOut}>Se déconnecter</button>
+          <button type="button" className="salon-button subtle mt-8" disabled={pending} onClick={signOut}>Se déconnecter</button>
         </>
       )}
       {ready && (!session || mode === 'recovery') && (
         <>
-          <form key={mode} className="grid gap-3" onSubmit={submit}>
+          <form key={mode} className="salon-panel account-form" onSubmit={submit}>
             {mode !== 'recovery' && (
-              <label className="grid gap-1">
+              <label className="salon-field">
                 Adresse e-mail
                 <input className={field} name="email" type="email" autoComplete="email" required />
               </label>
             )}
             {mode !== 'forgot' && (
-              <label className="grid gap-1">
+              <label className="salon-field">
                 {mode === 'recovery' ? 'Nouveau mot de passe' : 'Mot de passe'}
                 <input className={field} name="password" type="password" required
                   autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} />
@@ -133,15 +137,15 @@ export function AccountPanel({ client, tab = 'wallet' }: { client: SupabaseClien
             <button type="submit" className={button} disabled={pending}>{actionLabels[mode]}</button>
           </form>
           {mode !== 'recovery' && (
-            <div className="mt-3 flex flex-wrap gap-4">
-              {mode !== 'signin' && <button className="underline" disabled={pending} onClick={() => changeMode('signin')}>Connexion</button>}
-              {mode !== 'signup' && <button className="underline" disabled={pending} onClick={() => changeMode('signup')}>Inscription</button>}
-              {mode !== 'forgot' && <button className="underline" disabled={pending} onClick={() => changeMode('forgot')}>Mot de passe oublié</button>}
+            <div className="account-switch">
+              {mode !== 'signin' && <button type="button" disabled={pending} onClick={() => changeMode('signin')}>Connexion</button>}
+              {mode !== 'signup' && <button type="button" disabled={pending} onClick={() => changeMode('signup')}>Inscription</button>}
+              {mode !== 'forgot' && <button type="button" disabled={pending} onClick={() => changeMode('forgot')}>Mot de passe oublié</button>}
             </div>
           )}
         </>
       )}
-      {message && <p className="mt-3" role="status">{message}</p>}
+      {message && <p className="mt-4" role="status">{message}</p>}
     </section>
   )
 }

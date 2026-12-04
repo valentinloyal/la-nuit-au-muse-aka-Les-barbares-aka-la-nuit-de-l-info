@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { WalletDock } from './WalletDock'
 import { WalletProvider } from './WalletProvider'
 import { useWallet } from './useWallet'
 
@@ -49,7 +50,7 @@ function setup() {
   vi.stubGlobal('fetch', send)
   vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => view as DocumentVisibilityState)
   vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => online)
-  const rendered = render(<WalletProvider client={client}><Probe /></WalletProvider>)
+  const rendered = render(<WalletProvider client={client}><Probe /><WalletDock /></WalletProvider>)
 
   return {
     ...rendered, send, unsubscribe, started: () => started,

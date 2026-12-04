@@ -121,53 +121,54 @@ export function WalletPanel({ accessToken }: { accessToken: string }) {
     <>
       {loadError && (
         <p role="status">{loadError}{' '}
-          <button onClick={() => setReload((count) => count + 1)} className="underline">Réessayer</button>
+          <button type="button" onClick={() => setReload((count) => count + 1)} className="salon-text-button">Réessayer</button>
         </p>
       )}
       {!profile && !loadError && <p>Chargement du compte…</p>}
       {profile && (
-        <>
-          {profile.email && <p>{profile.email}</p>}
-          <p className="group my-3 flex items-center gap-2 font-semibold">
+        <section className="salon-panel">
+          {profile.email && <p className="museum-meta">{profile.email}</p>}
+          <p className="group wallet-balance">
             <img
               src={wallet}
               alt=""
-              width="32"
-              height="32"
+              width="48"
+              height="48"
               className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5"
             />
             Solde · {balance ?? profile.wallet.balance} jetons fictifs
           </p>
-          <form className="mb-5 flex flex-wrap items-end gap-3" onSubmit={saveUsername}>
-            <label className="grid gap-1">
+          <form className="flex flex-wrap items-end gap-3" onSubmit={saveUsername}>
+            <label className="salon-field">
               Pseudo
-              <input className="rounded border border-slate-400 px-3 py-2" value={username}
+              <input className="salon-input" value={username}
                 maxLength={24} onChange={(event) => setUsername(event.target.value)} />
             </label>
-            <button className="rounded bg-indigo-600 px-4 py-2 text-white disabled:opacity-50"
-              type="submit" disabled={saving}>Enregistrer le pseudo</button>
+            <button className="salon-button subtle" type="submit" disabled={saving}>Enregistrer le pseudo</button>
           </form>
-        </>
+        </section>
       )}
       {history && (
-        <>
-          <h3 className="font-semibold">Historique des transactions</h3>
+        <section className="salon-panel mt-6">
+          <h3>Historique des transactions</h3>
           {history.items.length === 0 && <p>Aucune transaction.</p>}
-          <ul className="divide-y divide-slate-200">
+          <ul className="salon-list">
             {history.items.map((entry) => (
-              <li key={entry.id} className="flex flex-wrap justify-between gap-2 py-2">
+              <li key={entry.id}>
                 <span>{transactionLabels[entry.type] ?? entry.type}</span>
-                <span>{String(entry.amount).startsWith('-') ? '' : '+'}{entry.amount}</span>
+                <span className="salon-amount" data-sign={String(entry.amount).startsWith('-') ? 'minus' : 'plus'}>
+                  {String(entry.amount).startsWith('-') ? '' : '+'}{entry.amount}
+                </span>
                 <time dateTime={entry.created_at}>{new Date(entry.created_at).toLocaleString('fr-FR')}</time>
               </li>
             ))}
           </ul>
           {history.next_cursor && (
-            <button className="mt-3 underline" type="button" disabled={loadingMore} onClick={showMore}>
+            <button className="salon-button subtle mt-3" type="button" disabled={loadingMore} onClick={showMore}>
               Voir plus de transactions
             </button>
           )}
-        </>
+        </section>
       )}
       {actionMessage && <p className="mt-3" role="status">{actionMessage}</p>}
     </>
