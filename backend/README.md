@@ -76,13 +76,11 @@ curl -H "Authorization: Bearer $TOKEN" "$API/wallet/transactions?limit=10"
 
 ## Récompense d’activité
 
-Les trois routes `POST /api/wallet/activity/start`, `/heartbeat` et `/stop` sont réservées au compte connecté. Le contrat est prêt pour les futures pages Casino et Collection.
+Le frontend ouvre une session `page: "site"` après authentification et envoie un heartbeat toutes les 15 secondes par défaut. Les secondes validées sont cumulées sur l’ensemble des pages du site. Le serveur crédite automatiquement 10 jetons par minute validée et conserve le reliquat. Les anciennes routes `/api/wallet/activity/*` restent compatibles. [Contrat de présence et API du casino](../docs/CASINO_API.md)
 
-1. À l’entrée sur `casino` ou `collection`, crée un UUID avec `crypto.randomUUID()`, puis envoie `{"session_id":"<uuid>","page":"casino"}` à `start`. Réutilise cet UUID si la requête doit être répétée.
-2. Envoie `{"session_id":"<uuid>","sequence":1}` à `heartbeat` après 15 secondes, puis toutes les 15 secondes. Incrémente `sequence` après une réponse réussie. En cas de doute sur la livraison, répète la même séquence. La réponse contient `heartbeat_sequence`, le dernier numéro accepté.
-3. En quittant la page, envoie `{"session_id":"<uuid>"}` à `stop`. Pour changer de page, démarre ensuite une session avec un nouvel UUID. Les secondes déjà validées qui n’ont pas formé une minute sont reportées.
+## Casino
 
-Un seul flux par compte peut être actif. Un autre onglet reçoit `409 activity_already_active` tant que le flux est récent. Il peut ouvrir une nouvelle session après expiration du délai. Les heartbeats espacés de moins de 10 secondes reçoivent `429 activity_rate_limited`. Un démarrage après un démarrage datant de moins d’une seconde peut aussi recevoir `429`. Si l’intervalle dépasse le seuil configuré, les secondes de cet intervalle sont ignorées et la mesure reprend au heartbeat accepté. Le serveur crédite 5 jetons par minute validée. Un heartbeat signale l’activité d’un client et ne garantit pas la présence humaine. Les jetons sont fictifs, sans achat ni retrait réel.
+La migration `20261204100000_global_activity.sql` étend les récompenses au site entier. La migration `20261204101000_casino.sql` installe les parties, les actions et les RPC de règlement. [Règles, probabilités et vérifications](../docs/CASINO.md)
 
 ## Intégration React
 
@@ -96,7 +94,7 @@ Depuis `backend/`, dans l’environnement virtuel local.
 
 ```bash
 python -m pip install -r requirements.txt -r requirements-test.txt
-python -m pytest --cov --cov-report=term --cov-report=xml:coverage.xml
+python -m pytest --cov --cov-branch --cov-report=term-missing --cov-report=xml:coverage.xml --cov-fail-under=80
 ```
 
 Les tests HTTP utilisent un transport simulé. Pour vérifier réellement les migrations, les droits PostgreSQL, les écritures concurrentes et les heartbeats, lance un conteneur PostgreSQL jetable et isolé. Utilise un conteneur vide pour chaque exécution.
@@ -106,7 +104,7 @@ docker run --rm -d --name museum-wallet-pg-test --network none \
   -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17-alpine
 until docker exec museum-wallet-pg-test pg_isready -h 127.0.0.1 -U postgres; do sleep 1; done
 TEST_POSTGRES_CONTAINER=museum-wallet-pg-test \
-  python -m pytest --cov --cov-report=term --cov-report=xml:coverage.xml
+  python -m pytest --cov --cov-branch --cov-report=term-missing --cov-report=xml:coverage.xml --cov-fail-under=80
 docker stop museum-wallet-pg-test
 ```
 
