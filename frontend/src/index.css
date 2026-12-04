@@ -20,6 +20,7 @@
 
 html {
   scroll-behavior: smooth;
+  overscroll-behavior-y: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
