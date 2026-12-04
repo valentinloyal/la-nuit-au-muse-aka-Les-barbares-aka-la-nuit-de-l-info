@@ -1,0 +1,30 @@
+{
+  "name": "La Nuit au Musée",
+  "description": "Explorez 40 ans d’histoire, de sciences, de culture et d’innovations à travers un musée numérique interactif.",
+  "year": 2026,
+  "school": "EPITECH Nancy",
+  "version": "",
+  "event": {
+    "name": "Nuit de l’Info 2026",
+    "url": "https://www.nuitdelinfo.com/"
+  },
+  "links": {
+    "github": "https://github.com/valentinloyal/la-nuit-au-muse-aka-Les-barbares-aka-la-nuit-de-l-info",
+    "contactEmail": "valentin.loyal@epitech.eu",
+    "sonarcloud": ""
+  },
+  "credits": {
+    "signature": "Développé en une nuit, alimenté au café, supervisé par un canard."
+  },
+  "legal": {
+      "publisher": "La Nuit au Musée — Projet étudiant non commercial réalisé par une équipe de six étudiants d’EPITECH Nancy dans le cadre de la Nuit de l’Info 2026.",
+      "publicationDirector": "Valentin Loyal, Lead Developer du projet La Nuit au Musée.",
+      "hosting": "La base de données et les services d’authentification sont fournis par Supabase. Hébergement du frontend et du backend : Ltd., 65 Chulia Street, #38-02/03, OCBC Centre, Singapore 049513, Singapour. Site internet : https://supabase.com. Contact juridique : legal@supabase.com. Contact confidentialité : privacy@supabase.com. Le frontend est hébergé par jules1.francois@epitech.eu.",
+      "controller": "Valentin Loyal, Lead Developer du projet La Nuit au Musée.",
+      "lawfulBasis": "Exécution du service demandé par l’utilisateur pour la gestion de son compte, de son portefeuille de jetons virtuels, de son historique de jeu et de sa collection personnelle (article 6.1.b du RGPD). Intérêt légitime pour la sécurité du site, la prévention des abus et son bon fonctionnement (article 6.1.f du RGPD). Consentement pour les éventuels traitements facultatifs qui le nécessitent (article 6.1.a du RGPD).",
+      "dataRecipients": "Les membres habilités de l’équipe de développement, Supabase et les prestataires techniques nécessaires à l’hébergement, à la maintenance et au fonctionnement du service.",
+      "transfers": "Certains prestataires techniques peuvent traiter des données en dehors de l’Espace économique européen. Les pays concernés et les garanties applicables doivent être précisés conformément au chapitre V du RGPD et aux conditions contractuelles des prestataires utilisés.",
+      "retention": "Les données personnelles sont conservées pendant la durée d’utilisation du compte. Leur suppression ou anonymisation intervient lorsque leur conservation n’est plus nécessaire, sous réserve des obligations légales applicables. Les durées spécifiques de conservation des journaux techniques et des sauvegardes restent à définir.",
+      "rightsContact": "Conformément au RGPD, les utilisateurs disposent notamment de droits d’accès, de rectification, d’effacement, de limitation, d’opposition et de portabilité, selon les conditions applicables. Ces droits peuvent être exercés auprès de valentin.loyal@epitech.eu. Les utilisateurs peuvent également adresser une réclamation à la CNIL (www.cnil.fr)."
+  }
+}

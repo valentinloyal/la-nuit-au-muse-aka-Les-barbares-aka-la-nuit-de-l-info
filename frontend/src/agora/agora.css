@@ -1,0 +1,82 @@
+/* Agora du futur : propositions pour l’année suivante et enchères en tepicoins. */
+
+.agora-clock {
+  display: grid;
+  gap: .35rem;
+  justify-items: end;
+  padding: 1rem 1.4rem;
+  border: 1px solid var(--salon-gold);
+  border-radius: 1.25rem;
+  background: var(--salon-surface);
+  box-shadow: 0 0 40px -18px var(--salon-gold);
+  font-family: var(--font-display);
+}
+.agora-clock span { font-size: .8rem; color: var(--salon-muted); text-transform: uppercase; letter-spacing: .08em; }
+.agora-clock strong { font-size: clamp(1.25rem, 2.4vw, 1.75rem); color: var(--salon-gold); font-variant-numeric: tabular-nums; }
+
+.agora-rules { margin-bottom: 2rem; }
+
+.agora-propose { margin-bottom: 2rem; }
+.agora-propose > * + * { margin-top: 1rem; }
+.agora-propose__heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1.5rem; }
+.agora-form { display: grid; grid-template-columns: minmax(10rem, 14rem) 1fr; gap: 1rem; align-items: end; }
+.agora-form__wide { grid-column: 1 / -1; }
+.agora-form textarea { resize: vertical; min-height: 5.5rem; }
+.agora-form button { justify-self: start; min-width: 10rem; }
+@media (max-width: 40rem) { .agora-form { grid-template-columns: 1fr; } }
+
+.agora-themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1.25rem; align-items: start; }
+.agora-theme { display: grid; gap: 1rem; }
+.agora-theme > header {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+  padding-bottom: .75rem; border-bottom: 2px solid var(--salon-accent);
+}
+.agora-theme ol { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.agora-empty { color: var(--salon-muted); }
+
+.agora-card {
+  display: grid;
+  gap: .65rem;
+  padding: 1.25rem;
+  border: 1px solid var(--salon-line);
+  border-radius: 1.4rem;
+  background: var(--salon-surface);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.agora-card[data-leading=true] {
+  border-color: var(--salon-gold);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--salon-gold) 12%, var(--salon-surface)) 0%, var(--salon-surface) 55%);
+  box-shadow: 0 20px 50px -30px var(--salon-gold);
+}
+.agora-card h3 { font-size: 1.2rem; }
+.agora-card > p:not(.museum-meta) { color: var(--salon-muted); line-height: 1.55; overflow-wrap: anywhere; }
+.agora-card__top { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.agora-rank {
+  display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%;
+  background: var(--salon-raised); font-family: var(--font-display); font-weight: 700;
+}
+.agora-card[data-leading=true] .agora-rank { background: var(--salon-gold); color: var(--color-ink); }
+.agora-badge {
+  padding: .2rem .65rem; border-radius: 999px; background: var(--salon-gold); color: var(--color-ink);
+  font-family: var(--font-display); font-size: .75rem; font-weight: 700;
+}
+.agora-badge.mine { background: var(--salon-accent); }
+
+.agora-stats { display: flex; flex-wrap: wrap; gap: 1.25rem; margin: 0; }
+.agora-stats div { display: grid; gap: .2rem; }
+.agora-stats dt { font-family: var(--font-display); font-size: .7rem; color: var(--salon-muted); text-transform: uppercase; letter-spacing: .06em; }
+.agora-stats dd { margin: 0; font-family: var(--font-display); font-weight: 700; }
+
+.agora-bid { display: grid; grid-template-columns: 1fr auto; gap: .5rem; padding-top: .75rem; border-top: 1px solid var(--salon-line); }
+.agora-bid .salon-input { min-height: 2.75rem; }
+.agora-bid .salon-button { min-height: 2.75rem; }
+.agora-bid__note { grid-column: 1 / -1; font-size: .9rem; color: var(--salon-muted); }
+
+.agora-winners { margin-top: 2.5rem; }
+.agora-winners > * + * { margin-top: 1.25rem; }
+.agora-winners__year h3 { color: var(--salon-gold); }
+.agora-winners ul { display: grid; gap: .6rem; margin: .75rem 0 0; padding: 0; list-style: none; }
+.agora-winners li {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem;
+  padding: .8rem 1rem; border-radius: 1rem; background: var(--salon-raised);
+}

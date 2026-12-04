@@ -20,6 +20,7 @@
 
 html {
   scroll-behavior: smooth;
+  overscroll-behavior-y: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -28,6 +29,12 @@ body {
   font-family: var(--font-body);
   color: var(--color-ink);
   background: var(--color-night);
+}
+
+.museum-moon {
+  border-radius: 50%;
+  background: #fdf6e3;
+  box-shadow: inset var(--moon-shadow-x, -14px) var(--moon-shadow-y, -6px) #d9d2bd, 0 0 var(--moon-glow, 80px 10px) #fdf6e340;
 }
 
 /* Texte posé sur le ciel : clair la nuit, foncé le jour (voir Sky.tsx). */
@@ -140,7 +147,10 @@ html { scroll-snap-type: y proximity; }
 .wallet-dock__reward:empty { display: none; }
 .wallet-dock__reward { padding: .1rem .55rem; border-radius: 999px; background: var(--color-gold); color: var(--color-ink); font-weight: 700; }
 @media (max-width: 56rem) { .wallet-dock__presence { display: none; } }
-@media (max-width: 40rem) { .wallet-dock { padding: 0 .75rem; font-size: .75rem; } }
+@media (max-width: 40rem) {
+  .wallet-dock { padding: 0 .75rem; font-size: .75rem; }
+  .wallet-dock__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

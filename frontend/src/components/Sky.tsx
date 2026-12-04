@@ -49,7 +49,7 @@ export default function Sky() {
         ))}
       </svg>
       <div
-        className="absolute left-[38vw] top-[7vh] size-16 sm:left-[58vw] rounded-full bg-[#fdf6e3] shadow-[inset_-14px_-6px_0_0_#d9d2bd,0_0_80px_10px_rgba(253,246,227,0.25)] sm:size-24"
+        className="museum-moon absolute left-[38vw] top-[7vh] size-16 sm:left-[58vw] sm:size-24"
         style={{ opacity: sky.night }}
       />
       <div

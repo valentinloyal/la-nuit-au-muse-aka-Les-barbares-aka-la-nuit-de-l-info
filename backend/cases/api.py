@@ -8,7 +8,7 @@ from auth import CurrentAccount, bearer, current_account
 
 from .models import (
     CaseOdds, CaseStatus, CollectionEvent, CollectionFilters, CollectionStats,
-    HistoryFilters, HistoryPage, Opening, OpenRequest, Page, TimelineEvent,
+    HistoricalSource, HistoryFilters, HistoryPage, Opening, OpenRequest, Page, TimelineEvent,
 )
 from .repository import CaseRepository
 from .service import case_probabilities, required
@@ -34,9 +34,7 @@ def optional_user(
 OptionalUser = Annotated[UUID | None, Depends(optional_user)]
 
 
-@events.get("", response_model=list[TimelineEvent])
-def timeline_events(repo: Repository):
-    filters = CollectionFilters(catalogue=True, year_from=2006, year_to=2046, sort="year_asc", limit=100)
+def read_catalogue(repo: CaseRepository, filters: CollectionFilters):
     items = []
     while True:
         page = repo.read("museum_collection", None, p_filters=filters.model_dump(exclude_none=True))
@@ -44,6 +42,20 @@ def timeline_events(repo: Repository):
         if not page["items"] or len(items) >= page["total"]:
             return items
         filters.page += 1
+
+
+@events.get("", response_model=list[TimelineEvent])
+def timeline_events(repo: Repository):
+    return read_catalogue(repo, CollectionFilters(
+        catalogue=True, year_from=2006, year_to=2046, sort="year_asc", limit=100,
+    ))
+
+
+@events.get("/sources", response_model=list[HistoricalSource])
+def historical_sources(repo: Repository):
+    return read_catalogue(repo, CollectionFilters(
+        catalogue=True, year_from=2006, year_to=2026, is_future=False, sort="year_asc", limit=100,
+    ))
 
 
 @cases.get("", response_model=list[CaseStatus])

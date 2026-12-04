@@ -48,7 +48,10 @@ function CaseDetail({ caseId }: { caseId: string }) {
         {!item && <LoadState error={details.error} retry={details.retry} />}
         {item && (
           <section className="case-detail-header" aria-label="Ouverture">
-            <div className="case-detail-stage"><CaseArtwork item={item} lazy={false} /></div>
+            <div className="case-detail-stage">
+              <span className="case-serial" aria-hidden="true">Caisse · {item.id}</span>
+              <CaseArtwork item={item} lazy={false} />
+            </div>
             <div className="case-buy">
               <p className="salon-intro">{item.description}</p>
               <dl className="case-facts">
@@ -58,7 +61,7 @@ function CaseDetail({ caseId }: { caseId: string }) {
               </dl>
               <progress max={Math.max(item.total, 1)} value={item.unlocked} aria-label="Progression de la caisse" />
               <WalletAmount />
-              {canOpen && <p className="museum-meta">Il vous restera {remainingAfter(balance, item.price)} jetons après l’ouverture.</p>}
+              {canOpen && <p className="museum-meta">Il vous restera {remainingAfter(balance, item.price)} tepicoins après l’ouverture.</p>}
               {!item.is_active && <p>Cette caisse est désactivée.</p>}
               {item.is_active && item.remaining === 0 && <p>Vous avez terminé la collection de cette caisse.</p>}
               {token && balance !== undefined && !affordable && item.remaining > 0 && item.is_active &&
@@ -97,7 +100,7 @@ function CaseDetail({ caseId }: { caseId: string }) {
           </section>
         )}
         {opening.result && <CaseOpeningAnimation key={opening.result.opening_id}
-          opening={opening.result} disabled={!animate} close={opening.dismiss} />}
+          opening={opening.result} pool={contents.data} disabled={!animate} close={opening.dismiss} />}
         {item && (
           <>
             <section className="museum-panel" aria-labelledby="case-odds">

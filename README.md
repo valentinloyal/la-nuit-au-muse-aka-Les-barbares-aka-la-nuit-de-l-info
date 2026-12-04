@@ -64,11 +64,15 @@ Les suites par défaut tournent sans serveur ni identifiants Supabase. Elles cou
 
 ## Casino virtuel
 
-La page `/casino` donne accès à neuf jeux solo en jetons fictifs. [Règles et démarrage](docs/CASINO.md)
+La page `/casino` donne accès à neuf jeux solo en tepicoins. [Règles et démarrage](docs/CASINO.md)
 
 ## Caisses et collection
 
-La page `/cases` présente trois caisses à ouvrir avec les jetons fictifs du portefeuille. Chaque ouverture révèle un événement du catalogue Supabase. **Ma collection** et **Historique des ouvertures** sont accessibles depuis le compte. Le déploiement nécessite les deux migrations de collection sur une instance contenant déjà `public.events`. [Règles, migrations et tests](docs/CASE_OPENING.md) · [Contrat API](docs/CASE_OPENING_API.md) · [Licences graphiques](docs/ASSET_LICENSES.md)
+La page `/cases` présente trois caisses à ouvrir avec les tepicoins du portefeuille. Chaque ouverture révèle un événement du catalogue Supabase. **Ma collection** et **Historique des ouvertures** sont accessibles depuis le compte. Le déploiement nécessite les deux migrations de collection sur une instance contenant déjà `public.events`. [Règles, migrations et tests](docs/CASE_OPENING.md) · [Contrat API](docs/CASE_OPENING_API.md) · [Licences graphiques](docs/ASSET_LICENSES.md)
+
+## Agora du futur
+
+La page `/agora`, accessible par le bouton **Agora** de la barre du haut, permet de proposer les événements de l’année suivante (2047 pour commencer) et de miser des tepicoins dessus. Chaque lundi, les deux propositions les plus soutenues de chaque thème sont retenues et l’année suivante s’ouvre. Les tepicoins misés sont perdus. Le déploiement nécessite la migration `supabase/migrations/20261204120000_predictions.sql`. [Règles](DOCS.md)
 
 ## Déploiement avec Docker
 
@@ -119,3 +123,21 @@ Le fichier d’appel généré s’exécute sur un push de `main` ou sur déclen
 1. Configure l’analyse SonarCloud des PR dans un workflow distinct déclenché sur `pull_request` vers `main`. Génère les deux rapports avec les commandes ci-dessus. Pour le scan à la racine du dépôt, utilise le même projet SonarCloud et renseigne `sonar.javascript.lcov.reportPaths=frontend/coverage/lcov.info` et `sonar.python.coverage.reportPaths=backend/coverage.xml`. Vérifie dans **Checks** sur une PR de test que le statut publié par l’app SonarCloud reflète le Quality Gate de cette PR. [Intégration SonarCloud avec GitHub](https://docs.sonarsource.com/sonarqube-cloud/managing-your-projects/administering-your-projects/devops-platform-integration/github)
 2. Dans **Settings → Rules → Rulesets**, crée ou mets à jour une règle active pour `main`. Active **Require a pull request before merging** et **Require status checks to pass**. Sélectionne le nom exact du contrôle Quality Gate observé sur la PR et choisis l’app SonarCloud comme source si GitHub le propose. Configure la règle sans dérogation pour les merges habituels. [Règles de protection GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository)
 3. Sur une PR de test, vérifie que GitHub bloque la fusion tant que le contrôle du dernier commit est en attente ou en échec. [Contrôles obligatoires GitHub](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+
+## Pages et informations du projet
+
+Le footer donne accès à l’équipe, aux défis, aux crédits et aux pages d’information. Les informations éditoriales sont modifiables dans les fichiers JSON de `frontend/src/data/`.
+
+| Fichier | Mise à jour |
+| --- | --- |
+| `team.json` | Renseigne `firstName`, `lastName` et `role`. Ajoute ou supprime des objets dans `members` en utilisant un `id` unique. Le compteur et la grille suivent le tableau. |
+| `challenges.json` | Modifie le nom, l’organisateur, le descriptif, la solution et les fonctionnalités vérifiées. Renseigne `officialUrl`, `repositoryUrl` et `demoUrl` si la destination existe. Les statuts possibles sont `not_started`, `in_progress` et `completed`. |
+| `site.json` | Configure `links.github` avec l’URL publique du dépôt et `links.contactEmail` avec l’adresse de contact autorisée à la publication. Le champ `version` est facultatif. |
+
+Pour ajouter un portrait, dépose le fichier dans `frontend/public/images/team/` et renseigne `avatar` avec un chemin comme `/images/team/member-01.webp`. `groupPhoto` accepte le même format. Pour un défi, dépose l’image dans `frontend/public/images/challenges/` et renseigne `logo` ou `banner`. Les URL HTTP(S) sont aussi acceptées. Laisse les champs d’image vides si aucune illustration n’est disponible.
+
+Les champs `socials.github`, `socials.linkedin` et `socials.website` acceptent des URL HTTP(S). Renseigne `socials.email` avec l’adresse seule. Laisse un champ vide pour masquer son bouton.
+
+Complète et valide `site.json → legal` avant publication des notices définitives. Les champs couvrent l’éditeur, la direction de publication, l’hébergeur, le responsable du traitement, les bases du traitement, les destinataires, les éventuels transferts, la conservation et l’exercice des droits. Vérifie également l’adresse publique de contact et l’état de l’audit d’accessibilité. [Exemples de notices de la CNIL](https://www.cnil.fr/fr/passer-laction/rgpd-exemples-de-mentions-dinformation)
+
+La page `/cookies` décrit le stockage utilisé par l’application et permet d’activer ou de désactiver le chargement de Google Fonts. Les polices locales du navigateur sont utilisées par défaut. La page `/credits` charge les références historiques via `GET /api/events/sources` depuis le catalogue Supabase existant.

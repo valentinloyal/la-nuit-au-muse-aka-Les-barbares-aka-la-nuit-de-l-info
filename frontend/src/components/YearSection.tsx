@@ -58,6 +58,7 @@ export default function YearSection({ year, items, onFocusedEvent }: Props) {
       id={`annee-${year}`}
       aria-labelledby={`titre-${year}`}
       aria-roledescription="carrousel"
+      tabIndex={items.length > 1 ? 0 : undefined}
       onKeyDown={items.length > 1 ? onKeyDown : undefined}
       className="flex min-h-svh snap-start flex-col justify-center py-16"
     >

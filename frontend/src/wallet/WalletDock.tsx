@@ -10,11 +10,13 @@ export function WalletDock() {
   if (!token) return null
   return (
     <aside className="wallet-dock" aria-label="Portefeuille">
-      <strong>{balance === undefined ? 'Solde indisponible' : `Solde · ${numberFormat.format(BigInt(balance))} jetons fictifs`}</strong>
+      <strong>{balance === undefined
+        ? 'Solde indisponible'
+        : <><span className="wallet-dock__label">Solde · </span>{numberFormat.format(BigInt(balance))}<span className="wallet-dock__label"> tepicoins</span></>}</strong>
       {presence.active && presence.seconds !== null && (
         <span className="wallet-dock__presence">{presence.seconds > 0 ? `Présence validée dans ${presence.seconds} s` : 'Validation de la présence…'}</span>
       )}
-      <span className="wallet-dock__reward" aria-live="polite">{presence.reward > 0 ? `+${presence.reward} jetons` : ''}</span>
+      <span className="wallet-dock__reward" aria-live="polite">{presence.reward > 0 ? `+${presence.reward} tepicoins` : ''}</span>
     </aside>
   )
 }

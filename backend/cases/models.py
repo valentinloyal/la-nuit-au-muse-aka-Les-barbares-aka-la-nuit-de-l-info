@@ -25,6 +25,13 @@ class Event(TimelineEvent):
     additional_info: JsonValue
 
 
+class HistoricalSource(BaseModel):
+    id: str
+    title: str
+    year: int
+    sources: JsonValue
+
+
 class CollectionEvent(Event):
     unlocked_at: datetime | None
     obtained_from: str | None

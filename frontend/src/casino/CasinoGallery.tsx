@@ -12,9 +12,9 @@ export function CasinoGallery() {
   return (
     <SalonLayout
       back={{ href: '/', label: 'Retour au musée' }}
-      eyebrow="Étape 1 · Gagner des jetons"
+      eyebrow="Étape 1 · Gagner des tepicoins"
       title="Casino du musée"
-      intro={<p>Neuf jeux solo avec les jetons fictifs du musée. Gagnez-en assez pour ouvrir les caisses et compléter votre collection.</p>}
+      intro={<p>Neuf jeux solo avec les tepicoins du musée. Gagnez-en assez pour ouvrir les caisses et compléter votre collection.</p>}
       aside={<>
         <WalletAmount />
         <nav className="museum-actions" aria-label="Casino">
@@ -28,8 +28,8 @@ export function CasinoGallery() {
       <section className="salon-presence" aria-labelledby="presence-title">
         <img src={tokens} alt="" width="56" height="56" />
         <div>
-          <h2 id="presence-title">Des jetons sans miser</h2>
-          <p>Restez sur le site : chaque minute de visite active crédite 10 jetons sur votre compte, sans rien jouer.</p>
+          <h2 id="presence-title">Des tepicoins sans miser</h2>
+          <p>Restez sur le site : chaque minute de visite active crédite 10 tepicoins sur votre compte, sans rien jouer.</p>
         </div>
       </section>
 
@@ -64,7 +64,7 @@ export function CasinoGallery() {
 
       <section id="regles" className="salon-panel mt-10">
         <h2>Règles générales</h2>
-        <p>Les jeux utilisent les jetons fictifs de votre compte. Le serveur fixe les résultats et chaque fiche indique les probabilités avant la mise.</p>
+        <p>Les jeux utilisent les tepicoins de votre compte. Le serveur fixe les résultats et chaque fiche indique les probabilités avant la mise.</p>
       </section>
     </SalonLayout>
   )
