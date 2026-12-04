@@ -5,7 +5,6 @@ import { api, ApiError } from '../api'
 import { useActivityHeartbeat } from './useActivityHeartbeat'
 import type { Balance } from './useWallet'
 import { WalletContext } from './useWallet'
-import tokens from '../assets/casino/wallet.svg'
 
 export function WalletProvider({ client, children }: { client: SupabaseClient | null; children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -65,19 +64,7 @@ export function WalletProvider({ client, children }: { client: SupabaseClient | 
   const balance = state?.userId === userId ? state?.balance : undefined
 
   return (
-    <WalletContext.Provider value={{ token, userId, ready, balance, revision, refresh }}>
-      {token && (
-        <header className="flex flex-wrap items-center justify-between gap-2 bg-[#20172d] px-5 py-3 text-sm text-[#fff3e0]">
-          <div className="flex items-center gap-2">
-            <img src={tokens} alt="" width="26" height="26" />
-            <strong>{balance === undefined ? 'Solde indisponible' : `Solde · ${balance} jetons fictifs`}</strong>
-          </div>
-          {presence.active && presence.seconds !== null && (
-            <span>{presence.seconds > 0 ? `Présence validée dans ${presence.seconds} s` : 'Validation de la présence…'}</span>
-          )}
-          <span role="status">{presence.reward > 0 ? `+${presence.reward} jetons` : ''}</span>
-        </header>
-      )}
+    <WalletContext.Provider value={{ token, userId, ready, balance, revision, refresh, presence }}>
       {children}
     </WalletContext.Provider>
   )
