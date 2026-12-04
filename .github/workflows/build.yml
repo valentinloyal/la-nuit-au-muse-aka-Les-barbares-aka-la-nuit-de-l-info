@@ -52,7 +52,7 @@ jobs:
           PYTHONPATH: backend
         run: |
           pip install --only-binary=:all: --require-hashes -r backend/requirements.lock
-          pytest backend --cov=backend --cov-branch --cov-report=term-missing --cov-report=xml:backend/coverage.xml --cov-fail-under=80
+          pytest backend --cov-config=backend/.coveragerc --cov=backend --cov-branch --cov-report=term-missing --cov-report=xml:backend/coverage.xml --cov-fail-under=80
 
       - name: Cache SonarQube packages
         uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4

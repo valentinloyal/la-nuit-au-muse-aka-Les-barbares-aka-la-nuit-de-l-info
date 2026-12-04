@@ -401,3 +401,102 @@ def test_migrations_upgrade_the_legacy_supabase_schema(postgres):
     played = json.loads(sql(f"select {casino_create(FIRST, 'plinko', RACE, payout=0)};"))
     assert played["status"] == "COMPLETED"
     assert sql(f"select balance from public.wallets where user_id = '{FIRST}';") == "10"
+
+
+def test_museum_openings_keep_wallet_collection_and_audit_in_sync(postgres):
+    user = "70000000-0000-4000-8000-000000000001"
+    first_key = "70000000-0000-4000-8000-000000000002"
+    other_key = "70000000-0000-4000-8000-000000000003"
+    failed_key = "70000000-0000-4000-8000-000000000004"
+    postgres(f"""
+        insert into auth.users values ('{user}');
+        insert into public.events (id, title, year, category, rarity, is_future) values
+            ('case-common', 'Archive', 2006, 'Culture', 'common', false),
+            ('case-rare', 'Archives de Mars', 2035, 'Sciences', 'rare', false);
+        {MIGRATIONS.parent.joinpath("seeds", "cases.sql").read_text()}
+        {MIGRATIONS.parent.joinpath("seeds", "cases.sql").read_text()}
+    """)
+
+    def state(case_id="discovery"):
+        return json.loads(postgres(f"select public.case_status('{case_id}', '{user}');"))
+
+    def open_case(key, quote, *, case_id="discovery", error=None):
+        output = postgres(
+            f"set role service_role; select public.open_museum_case('{user}', '{case_id}', '{key}', '{quote}');",
+            error=error,
+        )
+        return json.loads(output.splitlines()[-1]) if error is None else None
+
+    assert postgres("select count(*) from public.case_contents;") == "6"
+    assert postgres("select array_agg(price order by display_order) from public.cases;") == "{100,300,750}"
+    postgres("update public.case_rarity_weights set weight = 1 where case_id = 'discovery' and rarity = 'common';",
+             error="ME003")
+    initial = state()
+    assert initial["effective_total"] == 7000 and initial["remaining"] == 2
+    open_case(first_key, initial["quote"], error="MW004")
+    open_case(failed_key, initial["quote"], case_id="missing", error="ME001")
+    postgres(f"select {mutation(user, 1000, 'credit', 'opening-credit')};")
+
+    # Override the private helper in this disposable database for deterministic draws.
+    postgres("""
+        create or replace function public.case_random_below(p_bound bigint)
+        returns bigint language sql volatile strict set search_path = '' as $$ select 0::bigint $$;
+    """)
+    postgres(f"""
+        update public.cases set price = 101 where id = 'discovery';
+        create function public.reject_test_collection() returns trigger language plpgsql as $$
+        begin raise exception 'test atomic rollback'; end; $$;
+        create trigger reject_test_collection before insert on public.user_events
+            for each row execute function public.reject_test_collection();
+    """)
+    open_case(failed_key, initial["quote"], error="ME005")
+    quote = state()["quote"]
+    open_case(failed_key, quote, error="test atomic rollback")
+    assert postgres(f"select balance from public.wallets where user_id = '{user}';") == "1000"
+    assert postgres(f"select count(*) from public.case_openings where user_id = '{user}';") == "0"
+    assert postgres(f"select count(*) from public.transactions where user_id = '{user}';") == "1"
+    postgres("drop trigger reject_test_collection on public.user_events; drop function public.reject_test_collection();")
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: open_case(first_key, quote), range(2)))
+    first, replay = results
+    assert first == replay
+    assert first["event"]["id"] == "case-common" and first["balance"] == 899
+    open_case(first_key, quote, case_id="history", error="MW003")
+    open_case(other_key, quote, error="ME005")
+    after = state()
+    assert after["remaining"] == 1 and after["effective_total"] == 1000
+    second = open_case(other_key, after["quote"])
+    assert second["event"]["is_future"] is True and second["event"]["id"] == "case-rare"
+    assert second["balance"] == 798
+    open_case(failed_key, state()["quote"], error="ME004")
+    postgres("update public.cases set is_active = false where id = 'history';")
+    open_case(failed_key, quote, case_id="history", error="ME002")
+    assert postgres(f"""
+        select amount, type, reference_id from public.transactions
+        where user_id = '{user}' and reference_id = '{first["opening_id"]}';
+    """) == f'-101|collection_purchase|{first["opening_id"]}'
+
+    result = json.loads(postgres(f"select public.museum_collection_stats('{user}');"))
+    assert (result["total"], result["unlocked"], result["historical"], result["future"]) == (2, 2, 1, 1)
+    assert result["by_category"] == {"Culture": 1, "Sciences": 1}
+    assert result["by_rarity"] == {"common": 1, "rare": 1}
+    assert len(result["recent"]) == 2
+    assert json.loads(postgres(f"""
+        select public.museum_collection('{user}',
+            '{{"search":"mars","year_from":2027,"is_future":true,"sort":"year_desc","page":1,"limit":1}}');
+    """))["items"][0]["id"] == "case-rare"
+    assert json.loads(postgres(f"""
+        select public.museum_openings('{user}', '{{"sort":"oldest","page":1,"limit":1}}');
+    """))["items"][0]["opening_id"] == first["opening_id"]
+    assert postgres(f"select public.museum_opening('{FIRST}', '{first['opening_id']}');") == ""
+    assert postgres(f"select public.museum_collected_event('{FIRST}', 'case-rare');") == ""
+    for table in ("user_events", "case_openings"):
+        assert postgres(f"""
+            set role authenticated; set request.jwt.claim.sub = '{FIRST}';
+            select count(*) from public.{table};
+        """).splitlines()[-1] == "0"
+    postgres(f"""
+        set role authenticated;
+        select public.open_museum_case('{user}', 'discovery', '{first_key}', '{quote}');
+    """, error="42501")

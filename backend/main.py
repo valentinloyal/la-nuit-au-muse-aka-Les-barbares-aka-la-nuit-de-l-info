@@ -8,6 +8,7 @@ from postgrest.exceptions import APIError
 
 from accounts_api import router as accounts_router
 from activity_api import router as activity_router
+from cases.api import cases, collection
 from casino.api import router as casino_router
 from database import SupabaseConfigurationError
 from wallet import InvalidWalletOperation
@@ -21,11 +22,13 @@ app.add_middleware(
         ).split(",") if origin.strip() and origin.strip() != "*"
     ],
     allow_methods=["GET", "PATCH", "POST"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "If-Match"],
 )
 app.include_router(accounts_router)
 app.include_router(activity_router)
 app.include_router(casino_router)
+app.include_router(cases)
+app.include_router(collection)
 
 WALLET_ERRORS = {
     "MW001": (422, "invalid_wallet_operation"),
@@ -43,6 +46,13 @@ WALLET_ERRORS = {
     "MC003": (404, "game_not_found"),
     "MC004": (409, "game_deadline_changed"),
     "MC005": (409, "game_state_changed"),
+    "ME001": (404, "case_not_found"),
+    "ME002": (409, "case_inactive"),
+    "ME003": (503, "invalid_case_configuration"),
+    "ME004": (409, "case_complete"),
+    "ME005": (409, "case_quote_changed"),
+    "40001": (409, "transaction_conflict"),
+    "40P01": (409, "transaction_conflict"),
 }
 
 
