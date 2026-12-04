@@ -47,12 +47,12 @@ jobs:
           python-version: '3.12'
 
       - name: Test Backend
-        working-directory: ./backend
         env:
           TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          PYTHONPATH: backend
         run: |
-          pip install --only-binary=:all: --require-hashes -r requirements.lock
-          pytest --cov --cov-branch --cov-report=term-missing --cov-report=xml:coverage.xml --cov-fail-under=80
+          pip install --only-binary=:all: --require-hashes -r backend/requirements.lock
+          pytest backend --cov=backend --cov-omit="backend/tests/*,backend/test_*.py" --cov-branch --cov-report=term-missing --cov-report=xml:backend/coverage.xml --cov-fail-under=80
 
       - name: Cache SonarQube packages
         uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
