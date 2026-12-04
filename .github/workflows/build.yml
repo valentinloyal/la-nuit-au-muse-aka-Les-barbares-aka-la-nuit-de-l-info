@@ -70,9 +70,9 @@ jobs:
           args: >
             -Dsonar.organization=valentinloyal
             -Dsonar.projectKey=valentinloyal_la-nuit-au-muse-aka-Les-barbares-aka-la-nuit-de-l-info
-            -Dsonar.sources=.
+            -Dsonar.sources=frontend/src,backend
             -Dsonar.tests=frontend/src,backend
-            -Dsonar.test.inclusions=**/*.test.tsx,**/*.test.ts,**/test_*.py,**/tests/**
+            -Dsonar.test.inclusions=**/*test*
             -Dsonar.python.version=3.12
             -Dsonar.sourceEncoding=UTF-8
             -Dsonar.qualitygate.wait=true
