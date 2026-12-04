@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
@@ -39,7 +39,10 @@ describe('Galerie du casino', () => {
     render(<App />)
 
     expect(screen.getByRole('heading', { name: 'Casino du musée' })).toBeDefined()
-    const cards = screen.getAllByRole('listitem')
+    const steps = within(screen.getByRole('list', { name: 'Comment obtenir des événements' })).getAllByRole('listitem')
+    expect(steps[0].getAttribute('aria-current')).toBe('step')
+    const grid = document.querySelector('.casino-gallery__grid') as HTMLElement
+    const cards = within(grid).getAllByRole('listitem')
     expect(cards).toHaveLength(9)
     expect(screen.getByRole('link', { name: 'Retour au musée' }).getAttribute('href')).toBe('/')
 
@@ -89,6 +92,13 @@ it('navigue vers la galerie puis revient au musée via l’historique', async ()
   window.history.replaceState(null, '', '/')
   fireEvent(window, new PopStateEvent('popstate'))
   expect(screen.getByRole('heading', { name: 'La Nuit au Musée' })).toBeDefined()
+})
+
+it('ouvre le compte depuis le bouton de la barre du haut', async () => {
+  render(<App />)
+  fireEvent.click(screen.getByRole('link', { name: 'Mon compte' }))
+  expect(window.location.pathname).toBe('/account')
+  expect(await screen.findByRole('heading', { level: 1, name: 'Mon compte' })).toBeDefined()
 })
 
 it('donne accès aux caisses depuis le musée', () => {
