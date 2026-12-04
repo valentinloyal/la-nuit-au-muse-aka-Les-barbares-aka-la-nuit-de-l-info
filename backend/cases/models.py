@@ -16,11 +16,11 @@ class TimelineEvent(BaseModel):
     image_url: str | None
     is_future: bool
     description: str | None
+    impact: str | None
 
 
 class Event(TimelineEvent):
     rarity: str
-    impact: str | None
     sources: JsonValue
     additional_info: JsonValue
 

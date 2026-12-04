@@ -13,6 +13,8 @@ import { resourceEntries, safeUrl } from '../collection/eventLinks'
 import CollectionTab from '../collection/CollectionTab'
 import CaseHistoryTab from '../collection/CaseHistoryTab'
 import type { CollectionEvent, MuseumCase, Opening } from './types'
+import { DuckProvider } from '../contexts/DuckProvider'
+import { duckDialogues } from '../data/duckDialogues'
 
 const event: CollectionEvent = {
   id: 'mars', title: 'Archives de Mars', year: 2035, category: 'Sciences', rarity: 'rare',
@@ -213,6 +215,22 @@ describe('Caisses', () => {
     expect(screen.getByText(/Découverte de votre événement/)).toBeTruthy()
     await act(() => vi.advanceTimersByTimeAsync(1700))
     expect(screen.getByRole('heading', { name: 'Nouvel événement obtenu' })).toBeTruthy()
+  })
+
+  it.each([
+    ['common', 'case_opened'],
+    ['rare', 'rare_event_unlocked'],
+  ] as const)('le canard réagit au tirage %s au moment de la révélation', async (rarity_at_opening, reaction) => {
+    vi.useFakeTimers()
+    localStorage.clear()
+    const view = render(<DuckProvider route="/cases/discovery">
+      <CaseOpeningAnimation opening={{ ...opening, rarity_at_opening }} disabled={false} close={() => {}} />
+    </DuckProvider>)
+    const spoken = () => view.container.querySelector('.duck-announcement')?.textContent
+    expect(spoken()).toBe('')
+    await act(() => vi.advanceTimersByTimeAsync(1700))
+    expect(duckDialogues[reaction]).toContain(spoken())
+    expect(screen.getByRole('heading', { name: 'Le canard des collections' })).toBeTruthy()
   })
 })
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ApiError } from '../api'
+import { useDuck } from '../hooks/useDuck'
 import { Link } from '../navigation'
 import { useWallet } from '../wallet/useWallet'
 import { gameDetails } from './casinoApi'
@@ -94,6 +95,7 @@ function roundState(status: Round['status']) {
 
 function GameTable({ artwork, details }: { artwork: Artwork; details: GameDetails }) {
   const { token, balance } = useWallet()
+  const { react } = useDuck()
   const model = useCasinoGame(artwork.id, details.persistent)
   const [stake, setStake] = useState('10')
   const [balls, setBalls] = useState(1)
@@ -110,6 +112,10 @@ function GameTable({ artwork, details }: { artwork: Artwork; details: GameDetail
   const insufficient = valid && balance !== undefined && BigInt(amount) > BigInt(balance)
   const playing = model.round?.status === 'RUNNING'
   const disabled = !token || !valid || insufficient || model.busy || model.checking || !!model.pending || playing
+
+  useEffect(() => {
+    if (token && insufficient) react('insufficient_balance')
+  }, [token, insufficient, react])
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

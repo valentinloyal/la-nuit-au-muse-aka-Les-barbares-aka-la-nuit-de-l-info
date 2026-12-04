@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { isFutureYear, PRESENT_YEAR, type Achievement } from '../data/achievements'
 import { clampIndex } from '../lib/carousel'
 import CategoryArt from './CategoryArt'
@@ -6,19 +6,25 @@ import CategoryArt from './CategoryArt'
 type Props = {
   year: number
   items: Achievement[]
+  onFocusedEvent?: (event?: Achievement) => void
 }
 
 /**
  * Une année : on descend d’année en année, et on glisse à droite ou à gauche
  * (doigt, trackpad, flèches ou clavier) entre les réussites de l’année.
  */
-export default function YearSection({ year, items }: Props) {
+export default function YearSection({ year, items, onFocusedEvent }: Props) {
   const [current, setCurrent] = useState(0)
   const track = useRef<HTMLDivElement>(null)
   const plural = items.length > 1 ? 's' : ''
   const future = isFutureYear(year)
   const category = future ? 'projection' : 'réussite'
   const subtitle = future && items.length === 0 ? 'Futur à imaginer' : `${items.length} ${category}${plural}`
+  const selected = items[current]
+
+  useEffect(() => {
+    onFocusedEvent?.(selected)
+  }, [onFocusedEvent, selected])
 
   function goTo(index: number) {
     const next = clampIndex(index, items.length)
@@ -96,14 +102,14 @@ export default function YearSection({ year, items }: Props) {
           <div
             ref={track}
             onScroll={onScroll}
-            className="no-scrollbar mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-px-[max(5vw,20px)] px-[max(5vw,20px)] pb-2 sm:gap-8"
+            className="year-carousel no-scrollbar mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-2 [--event-card-width:84vw] sm:gap-8 sm:[--event-card-width:min(74vw,68rem)]"
           >
             {items.map((item, index) => (
               <article
                 key={item.id}
                 aria-label={`${index + 1} sur ${items.length} : ${item.title}`}
                 aria-current={index === current ? 'true' : undefined}
-                className="relative isolate aspect-[3/4] w-[84vw] shrink-0 snap-start overflow-hidden rounded-[32px] bg-ink shadow-[0_30px_60px_-30px_rgba(0,0,0,0.6)] sm:aspect-[16/9] sm:w-[min(74vw,68rem)]"
+                className="relative isolate aspect-[3/4] w-(--event-card-width) shrink-0 snap-start overflow-hidden rounded-[32px] bg-ink shadow-[0_30px_60px_-30px_rgba(0,0,0,0.6)] sm:aspect-[16/9]"
               >
                 <CardArtwork category={item.category} image={item.image} />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />

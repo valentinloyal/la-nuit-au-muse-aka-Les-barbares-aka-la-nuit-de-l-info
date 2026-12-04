@@ -8,6 +8,7 @@ import { safeUrl } from './collection/eventLinks'
 import Sky from './components/Sky'
 import Timeline from './components/Timeline'
 import TopBar from './components/TopBar'
+import { DuckProvider } from './contexts/DuckProvider'
 import { FIRST_YEAR, LAST_YEAR, type Achievement } from './data/achievements'
 import { illustrations } from './casino/illustrations'
 import { Link } from './navigation'
@@ -26,7 +27,7 @@ const CaseDetailPage = lazy(() => import('./cases/CaseDetailPage'))
 const GamePage = lazy(() => import('./casino/GamePage'))
 const CasinoHistory = lazy(() => import('./casino/CasinoHistory'))
 
-type TimelineEvent = Pick<EventRecord, 'id' | 'year' | 'title' | 'description' | 'category' | 'image_url' | 'is_future'>
+type TimelineEvent = Pick<EventRecord, 'id' | 'year' | 'title' | 'description' | 'category' | 'image_url' | 'is_future' | 'impact'>
 
 export default function App() {
   const [pathname, setPathname] = useState(window.location.pathname)
@@ -65,7 +66,9 @@ export default function App() {
   return (
     <NavigationContext.Provider value={navigate}>
       <WalletProvider client={supabase}>
-        <Suspense fallback={<p className="p-8" role="status">Chargement…</p>}>{page}</Suspense>
+        <DuckProvider route={path}>
+          <Suspense fallback={<p className="p-8" role="status">Chargement…</p>}>{page}</Suspense>
+        </DuckProvider>
       </WalletProvider>
     </NavigationContext.Provider>
   )
@@ -97,8 +100,8 @@ function Museum() {
     api<TimelineEvent[]>('/events', undefined, { signal })
       .then((items) => {
         if (request.signal.aborted) return
-        setEvents(items.map(({ id, year, title, description, category, image_url, is_future }) => ({
-          id, year, title, category,
+        setEvents(items.map(({ id, year, title, description, category, image_url, is_future, impact }) => ({
+          id, year, title, category, impact,
           description: description ?? '',
           image: safeUrl(image_url),
           isFuture: is_future,
