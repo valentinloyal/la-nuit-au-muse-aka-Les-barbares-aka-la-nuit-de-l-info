@@ -1,33 +1,49 @@
-create table public.profiles (
+create table if not exists public.profiles (
     id uuid primary key references auth.users (id) on delete cascade,
-    username text unique check (username collate "C" ~ '^[a-z0-9_-]{3,24}$'),
+    username text unique,
     avatar_url text,
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now()
 );
 
-create table public.wallets (
+create table if not exists public.wallets (
     user_id uuid primary key references public.profiles (id) on delete cascade,
     balance bigint not null default 0 check (balance >= 0),
     updated_at timestamptz not null default now()
 );
 
-create table public.transactions (
+create table if not exists public.transactions (
     id uuid primary key default gen_random_uuid(),
     user_id uuid not null references public.wallets (user_id) on delete cascade,
     amount bigint not null check (amount <> 0),
-    type text not null check (
-        (amount > 0 and type in ('activity_reward', 'game_reward'))
-        or (amount < 0 and type in ('game_stake', 'collection_purchase', 'event_vote'))
-    ),
+    type text not null,
     reference_id uuid,
-    idempotency_key text not null check (length(idempotency_key) between 1 and 128),
-    balance_after bigint not null check (balance_after >= 0),
-    created_at timestamptz not null default clock_timestamp(),
-    unique (user_id, idempotency_key)
+    idempotency_key text not null,
+    balance_after bigint not null,
+    created_at timestamptz not null default clock_timestamp()
 );
 
-create index transactions_user_history_idx
+-- Older deployments already have these tables. Existing ledger entries have no
+-- recorded balance snapshot or operation key. Require both on future writes.
+alter table public.transactions
+    add column if not exists idempotency_key text,
+    add column if not exists balance_after bigint,
+    add constraint transactions_ledger_metadata_check check (
+        idempotency_key is not null and length(idempotency_key) between 1 and 128
+        and balance_after is not null and balance_after >= 0
+    ) not valid,
+    add constraint transactions_reason_check check (
+        (amount > 0 and type in ('activity_reward', 'game_reward'))
+        or (amount < 0 and type in ('game_stake', 'collection_purchase', 'event_vote'))
+    ) not valid;
+
+alter table public.profiles add constraint profiles_username_format_check
+    check (username collate "C" ~ '^[a-z0-9_-]{3,24}$') not valid;
+
+create unique index if not exists transactions_user_id_idempotency_key_key
+    on public.transactions (user_id, idempotency_key);
+
+create index if not exists transactions_user_history_idx
     on public.transactions (user_id, created_at desc, id desc);
 
 alter table public.profiles enable row level security;
@@ -56,14 +72,29 @@ security definer
 set search_path = ''
 as $$
 begin
-    insert into public.profiles (id) values (new.id);
-    insert into public.wallets (user_id) values (new.id);
+    insert into public.profiles (id) values (new.id) on conflict (id) do nothing;
+    insert into public.wallets (user_id) values (new.id) on conflict (user_id) do nothing;
     return new;
 end;
 $$;
 
 revoke all on function public.create_museum_account()
     from public, anon, authenticated, service_role;
+
+do $$
+begin
+    -- Replace the legacy account trigger only when it invokes the old installer.
+    if exists (
+        select 1 from pg_trigger
+        where tgrelid = 'auth.users'::regclass and tgname = 'on_auth_user_created'
+            and tgfoid = to_regprocedure('public.handle_new_user()')
+            and regexp_replace((select prosrc from pg_proc where oid = tgfoid), '[[:space:]]+', '', 'g')
+                = 'BEGININSERTINTOpublic.profiles(id)VALUES(NEW.id);INSERTINTOpublic.wallets(user_id)VALUES(NEW.id);RETURNNEW;END;'
+    ) then
+        drop trigger on_auth_user_created on auth.users;
+    end if;
+end;
+$$;
 
 create trigger create_museum_account
     after insert on auth.users

@@ -111,7 +111,7 @@ def wallet_balance(account: CurrentAccount, database: Database):
     return _get_balance(database, account.id)
 
 
-def _parse_cursor(cursor: str) -> tuple[datetime, UUID]:
+def parse_history_cursor(cursor: str) -> tuple[datetime, UUID]:
     try:
         timestamp, transaction_id = cursor.split("|")
         date = datetime.fromisoformat(timestamp)
@@ -128,7 +128,7 @@ def wallet_transactions(
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
     cursor: Annotated[str | None, Query(max_length=80)] = None,
 ):
-    before = _parse_cursor(cursor) if cursor is not None else None
+    before = parse_history_cursor(cursor) if cursor is not None else None
     rows = WalletService(database).get_transactions(account.id, limit + 1, before)
     items = [Transaction.model_validate(row) for row in rows[:limit]]
     next_cursor = f"{items[-1].created_at.isoformat()}|{items[-1].id}" if len(rows) > limit else None

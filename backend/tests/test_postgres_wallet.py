@@ -21,9 +21,9 @@ def postgres():
     if not container:
         pytest.skip("Set TEST_POSTGRES_CONTAINER to an empty, disposable PostgreSQL container")
 
-    def sql(statement, *, error=None):
+    def sql(statement, *, error=None, database="postgres"):
         result = subprocess.run(
-            ["docker", "exec", "-i", container, "psql", "-XAt", "-U", "postgres", "-d", "postgres",
+            ["docker", "exec", "-i", container, "psql", "-XAt", "-U", "postgres", "-d", database,
              "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose"],
             input=statement, text=True, capture_output=True, timeout=30, check=False,
         )
@@ -179,8 +179,8 @@ def test_activity_rate_limits_replays_and_carries_only_validated_time(postgres):
             where user_id = '{user}' and id = '{id}';
         """)
 
-    start = record("start", page="'casino'")
-    assert record("start", page="'casino'") == start
+    start = record("start", page="'site'")
+    assert record("start", page="'site'") == start
     record("start", page="'collection'", error="MW003")
     record("start", id=next_session, page="'collection'", error="MA001")
     record("heartbeat", sequence=1, error="MA002")
@@ -201,7 +201,7 @@ def test_activity_rate_limits_replays_and_carries_only_validated_time(postgres):
     stopped = record("stop")
     assert stopped["accumulated_seconds"] == remainder
     assert record("stop") == stopped
-    assert record("start", page="'casino'") == stopped
+    assert record("start", page="'site'") == stopped
 
     switched = record("start", id=next_session, page="'collection'")
     assert switched["accumulated_seconds"] == remainder
@@ -211,8 +211,8 @@ def test_activity_rate_limits_replays_and_carries_only_validated_time(postgres):
         replays = list(pool.map(lambda _: record("heartbeat", id=next_session, sequence=1), range(2)))
     assert replays[0] == replays[1]
     assert replays[0]["rewarded_minutes"] == 1
-    assert postgres(f"select balance from public.wallets where user_id = '{user}';") == "5"
-    assert postgres(f"select amount, type from public.transactions where user_id = '{user}';") == "5|activity_reward"
+    assert postgres(f"select balance from public.wallets where user_id = '{user}';") == "10"
+    assert postgres(f"select amount, type from public.transactions where user_id = '{user}';") == "10|activity_reward"
 
 
 def test_activity_single_stream_and_stale_takeover(postgres):
@@ -244,3 +244,148 @@ def test_activity_single_stream_and_stale_takeover(postgres):
     assert open_session(other) == other
     postgres(f"select {activity(user, winner, 'heartbeat', sequence=1)};", error="MA004")
     assert postgres(f"select id from public.activity_sessions where user_id = '{user}' and active;") == other
+
+
+def casino_create(user, game, id, *, stake=10, payout=0, status="COMPLETED", duration=0, options=None, result=None):
+    return (f"public.casino_create('{user}', '{id}', '{game}', {stake}, "
+            f"'{json.dumps(options or {})}', '{json.dumps(result or {})}', '{{}}', {payout}, '{status}', {duration})")
+
+
+def casino_update(user, id, action_id, *, version=0, expiring=False, action="cashout", payout=0):
+    operation = f"'{action_id}'" if action_id else "null"
+    return (f"public.casino_update('{user}', '{id}', {version}, {operation}, '{action}', {str(expiring).lower()}, "
+            f"'{{}}', '{{}}', {payout}, 'COMPLETED', 0)")
+
+
+def test_casino_settlement_is_atomic_and_idempotent(postgres):
+    user = "40000000-0000-4000-8000-000000000001"
+    round_id = "40000000-0000-4000-8000-000000000002"
+    unfunded = "40000000-0000-4000-8000-000000000003"
+    postgres(f"insert into auth.users values ('{user}');")
+    postgres(f"select {mutation(user, 12, 'credit', 'casino-seed')};")
+    batch = {"balls": [
+        {"path": [0] * 8, "pocket": 0, "payout": 40},
+        {"path": [1, 0] * 4, "pocket": 4, "payout": 0},
+    ]}
+    create = casino_create(user, "plinko", round_id, payout=40, options={"balls": 2}, result=batch)
+
+    for role in ("anon", "authenticated"):
+        postgres(f"set role {role}; select {create};", error="42501")
+        postgres(f"set role {role}; select * from public.casino_rounds;", error="42501")
+        postgres(f"set role {role}; select * from public.casino_actions;", error="42501")
+    statement = f"set role service_role; select {create};"
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, replay = list(pool.map(postgres, (statement, statement)))
+    assert first == replay
+    assert "private_state" not in first
+    assert json.loads(first.splitlines()[-1])["result"] == batch
+    postgres(f"select {casino_create(user, 'plinko', round_id, options={'balls': 3})};", error="MW003")
+    postgres(f"select {casino_create(user, 'dice', unfunded)};", error="MC002")
+    postgres(f"update public.casino_rounds set created_at = clock_timestamp() - interval '1 second' where user_id = '{user}';")
+    postgres(f"select {casino_create(user, 'dice', unfunded, stake=43, payout=100)};", error="MW004")
+    assert postgres(f"select count(*) from public.casino_rounds where user_id = '{user}';") == "1"
+    assert postgres(f"select balance from public.wallets where user_id = '{user}';") == "42"
+    assert postgres(f"select count(*) from public.transactions where reference_id = '{round_id}';") == "2"
+
+
+def test_casino_actions_serialize_and_cannot_cash_out_after_crash(postgres):
+    user = "50000000-0000-4000-8000-000000000001"
+    id = "50000000-0000-4000-8000-000000000002"
+    action_id = "50000000-0000-4000-8000-000000000003"
+    next_id = "50000000-0000-4000-8000-000000000004"
+    postgres(f"insert into auth.users values ('{user}');")
+    postgres(f"select {mutation(user, 30, 'credit', 'crash-seed')};")
+    create = casino_create(user, "crash", id, status="RUNNING", duration=16000)
+    postgres(f"select {create};")
+    postgres(f"select {casino_create(user, 'crash', next_id, status='RUNNING', duration=16000)};", error="MC001")
+    postgres(f"select {casino_update(FIRST, id, action_id)};", error="MC003")
+    assert postgres(f"select public.casino_snapshot('{FIRST}', '{id}', null) is null;") == "t"
+
+    cashout = f"select {casino_update(user, id, action_id)};"
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, second = list(pool.map(postgres, (cashout, cashout)))
+    assert first == second
+    assert json.loads(first)["result"]["cashed_out"]
+    postgres(f"select {casino_update(user, id, action_id, action='roll')};", error="MW003")
+    postgres(f"select {casino_update(user, id, next_id)};", error="MC005")
+
+    postgres(f"update public.casino_rounds set created_at = clock_timestamp() - interval '1 second' where user_id = '{user}';")
+    postgres(f"select {casino_create(user, 'crash', next_id, status='RUNNING', duration=0)};")
+    postgres(f"select {casino_update(user, next_id, action_id)};", error="MC004")
+    postgres(f"select {casino_update(user, next_id, None, expiring=True)};")
+    assert postgres(f"select count(*) from public.transactions where reference_id = '{next_id}';") == "1"
+
+
+def test_migrations_upgrade_the_legacy_supabase_schema(postgres):
+    name = "museum_legacy_schema"
+    postgres(f"create database {name};")
+
+    def sql(statement, **options):
+        return postgres(statement, database=name, **options)
+
+    sql(f"""
+        create schema auth;
+        create table auth.users (id uuid primary key);
+        create function auth.uid() returns uuid language sql stable as $$
+            select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+        $$;
+        create table public.profiles (
+            id uuid primary key references auth.users (id) on delete cascade,
+            username text unique, avatar_url text,
+            created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+        );
+        create table public.wallets (
+            user_id uuid primary key references public.profiles (id) on delete cascade,
+            balance bigint not null default 0 check (balance >= 0), updated_at timestamptz not null default now()
+        );
+        create table public.transactions (
+            id uuid primary key default gen_random_uuid(),
+            user_id uuid not null references public.wallets (user_id) on delete cascade,
+            amount bigint not null check (amount <> 0),
+            type text not null, reference_id uuid, created_at timestamptz not null default now()
+        );
+        create table public.activity_sessions (
+            id uuid primary key, user_id uuid not null references public.profiles (id) on delete cascade,
+            page text not null check (page in ('casino','collection')),
+            started_at timestamptz not null default now(), last_heartbeat timestamptz not null default now(),
+            accumulated_seconds integer not null default 0 check (accumulated_seconds >= 0),
+            rewarded_minutes integer not null default 0 check (rewarded_minutes >= 0),
+            active boolean not null default true
+        );
+        create function public.handle_new_user() returns trigger
+            language plpgsql security definer set search_path = '' as $$
+        BEGIN
+            INSERT INTO public.profiles (id) VALUES (NEW.id);
+            INSERT INTO public.wallets (user_id) VALUES (NEW.id);
+            RETURN NEW;
+        END;
+        $$;
+        create trigger on_auth_user_created after insert on auth.users
+            for each row execute function public.handle_new_user();
+
+        insert into auth.users values ('{FIRST}');
+        update public.wallets set balance = 20 where user_id = '{FIRST}';
+        insert into public.transactions (user_id, amount, type) values ('{FIRST}', 20, 'game_reward');
+        insert into public.activity_sessions (id, user_id, page, accumulated_seconds, rewarded_minutes, started_at)
+            values ('{BETWEEN}', '{FIRST}', 'collection', 75, 1, now() - interval '100 seconds');
+    """)
+
+    for migration in sorted(MIGRATIONS.glob("*.sql")):
+        sql(f"begin;\n{migration.read_text()}\ncommit;")
+
+    assert sql(f"select balance from public.wallets where user_id = '{FIRST}';") == "20"
+    assert sql("select amount, idempotency_key is null, balance_after is null from public.transactions;") == "20|t|t"
+    assert sql("select active, accumulated_seconds, rewarded_minutes from public.activity_sessions;") == "f|75.000000|1"
+    assert sql("""
+        select count(*) from pg_trigger where tgrelid = 'auth.users'::regclass
+            and tgname in ('on_auth_user_created','create_museum_account');
+    """) == "1"
+    sql(f"insert into auth.users values ('{SECOND}');")
+    assert sql(f"select balance from public.wallets where user_id = '{SECOND}';") == "0"
+
+    start = activity(FIRST, SECOND, "start", page="'site'")
+    status = json.loads(sql(f"select {start};"))
+    assert status["seconds_to_reward"] == 45
+    played = json.loads(sql(f"select {casino_create(FIRST, 'plinko', RACE, payout=0)};"))
+    assert played["status"] == "COMPLETED"
+    assert sql(f"select balance from public.wallets where user_id = '{FIRST}';") == "10"
