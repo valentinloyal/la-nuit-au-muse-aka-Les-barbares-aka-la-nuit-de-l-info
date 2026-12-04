@@ -8,6 +8,7 @@ import { safeUrl } from './collection/eventLinks'
 import Sky from './components/Sky'
 import Timeline from './components/Timeline'
 import TopBar from './components/TopBar'
+import { DuckProvider } from './contexts/DuckProvider'
 import { FIRST_YEAR, LAST_YEAR, type Achievement } from './data/achievements'
 import { illustrations } from './casino/illustrations'
 import { Link } from './navigation'
@@ -59,7 +60,9 @@ export default function App() {
   return (
     <NavigationContext.Provider value={navigate}>
       <WalletProvider client={supabase}>
-        <Suspense fallback={<p className="p-8" role="status">Chargement…</p>}>{page}</Suspense>
+        <DuckProvider route={path}>
+          <Suspense fallback={<p className="p-8" role="status">Chargement…</p>}>{page}</Suspense>
+        </DuckProvider>
       </WalletProvider>
     </NavigationContext.Provider>
   )

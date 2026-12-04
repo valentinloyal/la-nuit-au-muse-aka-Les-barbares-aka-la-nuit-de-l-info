@@ -1,0 +1,263 @@
+.duck-widget {
+  --duck-size: 80px;
+  --duck-edge: 0.75rem;
+  --duck-bg: #fffaf0;
+  --duck-text: #242135;
+  --duck-border: #b7abbc;
+  --duck-accent: #1d5e8a;
+  position: fixed;
+  inset-inline-end: calc(var(--duck-edge) + env(safe-area-inset-right));
+  inset-block-end: calc(var(--duck-edge) + env(safe-area-inset-bottom));
+  z-index: 25;
+  display: grid;
+  justify-items: end;
+  gap: 0.55rem;
+  width: min(21rem, calc(100vw - 2 * var(--duck-edge) - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  color: var(--duck-text);
+  font-family: var(--font-display);
+  pointer-events: none;
+}
+
+@media (min-width: 40rem) { .duck-widget { --duck-size: 110px; } }
+@media (min-width: 64rem) { .duck-widget { --duck-size: 140px; } }
+
+.duck-widget[data-mode='casino'],
+html[data-sky='night'] .duck-widget[data-mode='museum'] {
+  --duck-bg: #211b32;
+  --duck-text: #fff6f5;
+  --duck-border: #6a587d;
+  --duck-accent: #e7bafb;
+}
+
+@media (prefers-color-scheme: dark) {
+  .duck-widget {
+    --duck-bg: #211b32;
+    --duck-text: #fff6f5;
+    --duck-border: #6a587d;
+    --duck-accent: #e7bafb;
+  }
+}
+
+.duck-dock {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.2rem;
+}
+
+.duck-launcher,
+.duck-bubble,
+.duck-settings summary,
+.duck-options,
+.duck-restore {
+  pointer-events: auto;
+}
+
+.duck-launcher {
+  position: relative;
+  display: block;
+  width: var(--duck-size);
+  height: calc(var(--duck-size) * 0.72);
+  border-radius: 45%;
+  cursor: pointer;
+}
+
+.duck-widget :is(button, summary, input):focus-visible {
+  outline: 2px solid var(--duck-accent);
+  outline-offset: 3px;
+}
+
+.duck-avatar {
+  position: absolute;
+  inset: -14% 0 auto;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 3px 4px #14141e50);
+  transform-origin: 50% 70%;
+  animation: duck-float 3.8s ease-in-out infinite;
+}
+
+.duck-avatar :is(.duck-face, #duck-body, #duck-wing, #duck-beak, #duck-eye) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.duck-avatar .duck-face {
+  transform-box: view-box;
+  transform-origin: 80px 76px;
+}
+
+.duck-avatar #duck-wing {
+  transform-origin: 20% 20%;
+  animation: duck-wing-idle 9s ease-in-out infinite;
+}
+
+.duck-avatar[data-blink='true'] #duck-eye {
+  transform: scaleY(0.13);
+}
+
+.duck-avatar[data-state='talking'] {
+  animation-duration: 1.7s;
+}
+
+.duck-avatar[data-state='talking'] .duck-face,
+.duck-avatar[data-state='laughing'] .duck-face {
+  animation: duck-nod 0.42s ease-in-out infinite alternate;
+}
+
+.duck-avatar[data-speaking='true'] #duck-beak {
+  transform-origin: right center;
+  animation: duck-beak 0.24s ease-in-out infinite alternate;
+}
+
+.duck-avatar[data-state='happy'] { animation: duck-hop 0.66s ease-in-out; }
+.duck-avatar[data-state='happy'] #duck-wing { animation: duck-wing-flap 0.19s ease-in-out 3 alternate; }
+.duck-avatar[data-state='happy'][data-blink='false'] #duck-eye { transform: scale(1.13); }
+.duck-avatar[data-state='laughing'] { animation: duck-chuckle 0.17s ease-in-out 4 alternate; }
+.duck-avatar[data-state='laughing'][data-speaking='true'] #duck-beak { animation-duration: 0.13s; }
+.duck-avatar[data-state='angry'] .duck-face { transform: rotate(9deg); }
+.duck-avatar[data-state='angry'] #duck-eye { transform: scaleY(0.65); }
+.duck-avatar[data-state='angry'] #duck-wing { animation: duck-wing-flap 0.27s ease-in-out 2 alternate; }
+.duck-avatar[data-state='surprised'] { animation: duck-recoil 0.34s ease-out; }
+.duck-avatar[data-state='surprised'][data-blink='false'] #duck-eye { transform: scale(1.25); }
+.duck-avatar[data-state='surprised'][data-speaking='false'] #duck-beak { transform: scaleY(1.28) rotate(-8deg); }
+
+.duck-bubble,
+.duck-options,
+.duck-icon-button,
+.duck-restore {
+  background: var(--duck-bg);
+  border: 1px solid var(--duck-border);
+  border-radius: 1rem;
+  box-shadow: 0 5px 16px #10092032;
+}
+
+.duck-bubble {
+  position: relative;
+  width: 100%;
+  padding: 0.85rem 1rem;
+  animation: duck-appear 0.18s ease-out;
+}
+
+.duck-bubble::after {
+  position: absolute;
+  inset-inline-end: calc(var(--duck-size) / 2);
+  inset-block-start: 100%;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-inline-end: 1px solid var(--duck-border);
+  border-block-end: 1px solid var(--duck-border);
+  background: var(--duck-bg);
+  transform: translateY(-53%) rotate(45deg);
+  content: '';
+}
+
+.duck-bubble-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.duck-bubble h2 {
+  font-size: 0.83rem;
+  font-weight: 700;
+}
+
+.duck-dialogue {
+  max-block-size: min(34dvh, max(2rem, calc(100dvh - var(--duck-size) - 8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))));
+  min-block-size: 1.45em;
+  margin-block: 0.3rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font: 1rem/1.45 var(--font-body);
+  white-space: pre-wrap;
+}
+
+.duck-badge {
+  display: inline-block;
+  margin-block-start: 0.15rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 1rem;
+  color: #281f38;
+  background: #e5c4f6;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.duck-icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.duck-settings summary {
+  list-style: none;
+}
+
+.duck-settings summary::-webkit-details-marker { display: none; }
+
+.duck-options {
+  position: absolute;
+  inset: auto 0 calc(100% + 0.4rem) auto;
+  z-index: 1;
+  width: max-content;
+  max-width: min(17rem, 84vw);
+  padding: 0.75rem;
+  font-size: 0.85rem;
+}
+
+.duck-options label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-end: 0.4rem;
+}
+
+.duck-text-button,
+.duck-restore {
+  color: var(--duck-accent);
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.duck-text-button { text-decoration: underline; text-underline-offset: 0.15em; }
+.duck-restore { padding: 0.5rem 0.8rem; }
+
+.duck-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes duck-float {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-3%) scaleY(1.025); }
+}
+
+@keyframes duck-wing-idle {
+  0%, 89%, 100% { transform: rotate(0); }
+  94% { transform: rotate(-12deg); }
+}
+
+@keyframes duck-nod { from { transform: rotate(-2deg); } to { transform: rotate(3deg); } }
+@keyframes duck-beak { from { transform: scaleY(0.95); } to { transform: scaleY(1.35) rotate(-9deg); } }
+@keyframes duck-hop { 0%, 100% { transform: translateY(0); } 42% { transform: translateY(-13%) rotate(-5deg); } }
+@keyframes duck-wing-flap { from { transform: rotate(0); } to { transform: rotate(-21deg); } }
+@keyframes duck-chuckle { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-3%) rotate(3deg); } }
+@keyframes duck-recoil { 0%, 100% { transform: none; } 32% { transform: translateX(6%) rotate(8deg); } }
+@keyframes duck-appear { from { opacity: 0; transform: translateY(0.3rem); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .duck-widget,
+  .duck-widget * { animation: none !important; }
+}
