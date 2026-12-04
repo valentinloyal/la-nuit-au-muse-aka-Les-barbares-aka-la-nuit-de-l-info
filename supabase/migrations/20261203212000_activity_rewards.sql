@@ -1,4 +1,4 @@
-create table public.activity_sessions (
+create table if not exists public.activity_sessions (
     user_id uuid not null references public.wallets (user_id) on delete cascade,
     id uuid not null,
     ordinal bigint generated always as identity,
@@ -12,7 +12,28 @@ create table public.activity_sessions (
     primary key (user_id, id)
 );
 
-create index activity_sessions_user_latest_idx on public.activity_sessions (user_id, ordinal desc);
+do $$
+begin
+    if not exists (
+        select 1 from pg_attribute where attrelid = 'public.activity_sessions'::regclass
+            and attname = 'heartbeat_sequence' and not attisdropped
+    ) then
+        -- A legacy stream has no acknowledged heartbeat sequence to resume.
+        update public.activity_sessions set active = false where active;
+        alter table public.activity_sessions
+            add column ordinal bigint generated always as identity,
+            add column heartbeat_sequence integer not null default 0 check (heartbeat_sequence >= 0),
+            alter column accumulated_seconds type numeric(18,6),
+            alter column rewarded_minutes type bigint,
+            drop constraint activity_sessions_pkey,
+            add primary key (user_id, id),
+            drop constraint activity_sessions_user_id_fkey,
+            add foreign key (user_id) references public.wallets (user_id) on delete cascade;
+    end if;
+end;
+$$;
+
+create index activity_sessions_user_latest_idx on public.activity_sessions (user_id, started_at desc, ordinal desc);
 create unique index activity_sessions_one_active_idx on public.activity_sessions (user_id) where active;
 
 alter table public.activity_sessions enable row level security;
@@ -66,7 +87,7 @@ begin
             end if;
         else
             select * into previous from public.activity_sessions
-                where user_id = p_user_id order by ordinal desc limit 1;
+                where user_id = p_user_id order by started_at desc, ordinal desc limit 1;
             if found then
                 if previous.active and
                     server_time - previous.last_heartbeat <= make_interval(secs => p_max_gap_seconds)

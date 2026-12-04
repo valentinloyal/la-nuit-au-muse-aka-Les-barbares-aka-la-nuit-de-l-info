@@ -57,10 +57,14 @@ cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt -r requirements-test.txt
-python -m pytest --cov --cov-report=term --cov-report=xml:coverage.xml
+python -m pytest --cov --cov-branch --cov-report=term-missing --cov-report=xml:coverage.xml --cov-fail-under=80
 ```
 
-Les suites par défaut tournent sans serveur ni identifiants Supabase. Elles couvrent le démarrage, les comptes et le portefeuille. Les tests PostgreSQL optionnels sont décrits dans le [guide du backend](backend/README.md). Les rapports locaux `frontend/coverage/lcov.info` et `backend/coverage.xml` sont ignorés par Git.
+Les suites par défaut tournent sans serveur ni identifiants Supabase. Elles couvrent le démarrage, les comptes, le portefeuille, la présence et les neuf jeux. Les tests PostgreSQL optionnels sont décrits dans le [guide du backend](backend/README.md). Les rapports locaux `frontend/coverage/lcov.info` et `backend/coverage.xml` sont ignorés par Git.
+
+## Casino virtuel
+
+La page `/casino` donne accès à neuf jeux solo en jetons fictifs. [Règles et démarrage](docs/CASINO.md)
 
 ## Déploiement avec Docker
 
