@@ -60,7 +60,7 @@ export default function App() {
   const caseId = path.match(/^\/cases\/([a-zA-Z0-9_%.-]+)$/)?.[1]
   const accountTab = accountTabs[path]
   const infoPath = infoRoutes.find((route) => route === path)
-  let page = accountTab ? <AccountPage tab={accountTab} /> : <Museum />
+  let page = accountTab ? <AccountPage tab={accountTab} /> : undefined
   if (path === '/casino') page = <CasinoGallery />
   else if (path === '/casino/history') page = <CasinoHistory />
   else if (path === '/casino/plinko/history') page = <CasinoHistory game="plinko" />
@@ -80,11 +80,11 @@ export default function App() {
       <WalletProvider client={supabase}>
         <DuckProvider route={path}>
           <ExternalFonts />
-          <div className="site-layout" data-immersive={path === '/' || artwork ? '' : undefined}>
+          <div className="site-layout" data-immersive={!page || artwork ? '' : undefined}>
             <div className="site-content">
-              <Suspense fallback={<p className="p-8 text-paper" role="status">Chargement…</p>}>{page}</Suspense>
+              <Suspense fallback={<p className="p-8 text-paper" role="status">Chargement…</p>}>{page ?? <Museum />}</Suspense>
             </div>
-            <Footer museum={path === '/'} />
+            {page && <Footer />}
           </div>
         </DuckProvider>
       </WalletProvider>
@@ -188,6 +188,7 @@ function Museum() {
         )}
         {Array.isArray(events) && <Timeline items={events} />}
       </main>
+      <Footer museum />
     </div>
   )
 }

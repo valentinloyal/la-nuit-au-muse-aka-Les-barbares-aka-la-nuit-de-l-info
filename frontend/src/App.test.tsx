@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import team from './data/team.json'
 
 const auth = vi.hoisted(() => ({ session: null as Session | null }))
 
@@ -170,6 +171,7 @@ it.each([
 })
 
 it('garde le footer sur les pages du projet et rejoint la frise sans recharger MARVIN', async () => {
+  await Promise.all([import('./pages/TeamPage'), import('./pages/ChallengesPage')])
   const { container } = render(<App />)
   const footer = screen.getByRole('contentinfo')
   const avatar = container.querySelector('.duck-avatar')
@@ -185,12 +187,12 @@ it('garde le footer sur les pages du projet et rejoint la frise sans recharger M
 
   fireEvent.click(within(footer).getByRole('link', { name: 'Notre équipe' }))
   expect(await screen.findByRole('heading', { level: 1, name: 'Notre équipe' })).toBeTruthy()
-  expect(screen.getAllByRole('heading', { name: 'Nom à renseigner' })).toHaveLength(6)
-  expect(screen.getByRole('contentinfo')).toBe(footer)
+  expect(within(screen.getByRole('main')).queryAllByRole('article')).toHaveLength(team.members.length)
+  expect(screen.getByRole('contentinfo')).toBeTruthy()
   expect(container.querySelector('.duck-avatar')).toBe(avatar)
-  fireEvent.click(within(footer).getByRole('link', { name: 'Défis réalisés' }))
+  fireEvent.click(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Défis réalisés' }))
   expect(await screen.findByRole('heading', { level: 1, name: 'Nos défis' })).toBeTruthy()
-  fireEvent.click(within(footer).getByRole('link', { name: 'Frise chronologique' }))
+  fireEvent.click(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Frise chronologique' }))
   expect(window.location.pathname + window.location.hash).toBe('/#frise')
   expect(screen.getByRole('main').id).toBe('frise')
   expect(container.querySelector('.duck-avatar')).toBe(avatar)
@@ -203,6 +205,8 @@ it('donne accès au footer du musée depuis l’accueil et après la dernière a
   expect(shortcut.getAttribute('href')).toBe(`#${footer.id}`)
   const lastYear = await screen.findByRole('region', { name: '2046' })
   expect(lastYear.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(lastYear.closest('main')?.nextElementSibling).toBe(footer)
+  expect(footer.parentElement?.lastElementChild).toBe(footer)
 })
 
 it('ouvre le formulaire de connexion existant depuis Ma collection en tant que visiteur', async () => {
