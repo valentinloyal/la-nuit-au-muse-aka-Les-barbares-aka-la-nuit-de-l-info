@@ -4,6 +4,7 @@ import GamePage from './GamePage'
 import CasinoHistory from './CasinoHistory'
 import { illustrations } from './illustrations'
 import type { Round } from './casinoApi'
+import { DuckContext } from '../contexts/duckContext'
 
 const wallet = vi.hoisted(() => ({ token: 'token' as string | undefined, userId: 'player', balance: 100, ready: true, refresh: vi.fn() }))
 vi.mock('../wallet/useWallet', () => ({ useWallet: () => wallet }))
@@ -21,6 +22,11 @@ const buttons = {
   cashout: 'Encaisser', hit: 'Tirer une carte', stand: 'Rester', roll: 'Relancer les dés',
 }
 const emptyHistory = { items: [], next_cursor: null }
+const duck = { speak: vi.fn(), stop: vi.fn(), react: vi.fn(), setFocusedEvent: vi.fn(), setVisible: vi.fn() }
+
+function gameWithDuck(game: string) {
+  return <DuckContext.Provider value={duck}><GamePage artwork={artwork(game)} /></DuckContext.Provider>
+}
 
 function result(game: string, values: Round['result'], status: Round['status'] = 'COMPLETED', version = 0): Round {
   return {
@@ -73,6 +79,7 @@ beforeEach(() => {
   wallet.balance = 100
   wallet.ready = true
   wallet.refresh.mockClear()
+  duck.react.mockClear()
   vi.stubEnv('VITE_API_URL', '/api')
   sessionStorage.clear()
 })
@@ -87,7 +94,7 @@ afterEach(() => {
 describe('jeux instantanés', () => {
   it.each(games)('joue %s et révèle le résultat fourni par le serveur', async (game, values, label, options) => {
     const mock = fetchGame(game, { place: () => Response.json(result(game, values)) })
-    const { container } = render(<GamePage artwork={artwork(game)} />)
+    const { container } = render(gameWithDuck(game))
     const play = await screen.findByRole('button', { name: game === 'plinko' ? 'Lancer la bille' : 'Jouer la mise' })
     expect(screen.getByText('Règles et probabilités')).toBeDefined()
     fireEvent.click(play)
@@ -95,6 +102,7 @@ describe('jeux instantanés', () => {
     expect(screen.getByText(/Variation du solde · 10 jetons/)).toBeDefined()
     expect(requestBody(mock, '/play')).toMatchObject({ stake: 10, options })
     expect(wallet.refresh).toHaveBeenCalledOnce()
+    expect(duck.react.mock.calls).toEqual([['game_started'], ['game_won']])
   })
 
   it('lance plusieurs billes avec une seule mise et détaille les cases atteintes', async () => {
@@ -127,12 +135,13 @@ describe('jeux instantanés', () => {
 
   it('valide la mise et transmet le seuil réglé au clavier', async () => {
     const mock = fetchGame('dice', { place: () => Response.json(result('dice', { number: 85 })) })
-    render(<GamePage artwork={artwork('dice')} />)
+    render(gameWithDuck('dice'))
     const play = await screen.findByRole<HTMLButtonElement>('button', { name: 'Jouer la mise' })
     const stake = screen.getByRole('spinbutton')
     fireEvent.change(stake, { target: { value: '101' } })
     expect(play.disabled).toBe(true)
     expect(screen.getByText('Solde insuffisant pour cette mise.')).toBeDefined()
+    expect(duck.react).toHaveBeenCalledWith('insufficient_balance')
     fireEvent.change(stake, { target: { value: '2.5' } })
     expect(play.disabled).toBe(true)
     fireEvent.change(stake, { target: { value: '3' } })
@@ -141,6 +150,14 @@ describe('jeux instantanés', () => {
     fireEvent.click(play)
     expect(await screen.findByText('Tirage 85')).toBeDefined()
     expect(requestBody(mock, '/play')).toMatchObject({ stake: 3, options: { threshold: 71, side: 'over' } })
+  })
+
+  it('signale un solde insuffisant renvoyé par le serveur', async () => {
+    fetchGame('dice', { place: () => Response.json({ detail: 'insufficient_balance' }, { status: 409 }) })
+    render(gameWithDuck('dice'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Jouer la mise' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Solde insuffisant')
+    expect(duck.react.mock.calls).toEqual([['game_started'], ['insufficient_balance']])
   })
 
   it('utilise le plateau puis propose un pari de couleur sans numéro', async () => {
@@ -182,32 +199,35 @@ describe('parties persistantes', () => {
     ['craps', 'roll', { dice: [2, 2], total: 4, point: 4 }, { dice: [1, 3], total: 4, point: 4 }, 'Point à refaire · 4'],
     ['crash', 'cashout', { multiplier: 110 }, { multiplier: 209, cashed_out: true }, 'Gain encaissé.'],
   ] as const)('reprend %s et confirme %s', async (game, action, running, completed, visible) => {
+    const payout = game === 'blackjack' ? 10 : 20
     const mock = fetchGame(game, {
       active: () => Response.json(result(game, running, 'RUNNING')),
-      move: () => Response.json(result(game, completed, 'COMPLETED', 1)),
+      move: () => Response.json({ ...result(game, completed, 'COMPLETED', 1), payout }),
     })
-    render(<GamePage artwork={artwork(game)} />)
+    render(gameWithDuck(game))
     const move = await screen.findByRole('button', { name: buttons[action] })
     if (game === 'blackjack') expect(screen.getByLabelText('Carte du croupier masquée')).toBeDefined()
     fireEvent.click(move)
     expect(await screen.findByText(/Partie terminée/)).toBeDefined()
     expect(await screen.findByText(visible)).toBeDefined()
     expect(requestBody(mock, '/action').action).toBe(action)
+    expect(duck.react.mock.calls).toEqual([[game === 'blackjack' ? 'game_draw' : 'game_won']])
   })
 
   it('démarre Crash et affiche automatiquement le résultat définitif', async () => {
     const game = 'crash'
     const mock = fetchGame(game, {
       place: () => Response.json(result(game, { multiplier: 100 }, 'RUNNING')),
-      read: () => Response.json(result(game, { multiplier: 145, cashed_out: false }, 'COMPLETED', 1)),
+      read: () => Response.json({ ...result(game, { multiplier: 145, cashed_out: false }, 'COMPLETED', 1), payout: 0 }),
     })
-    render(<GamePage artwork={artwork(game)} />)
+    render(gameWithDuck(game))
     const start = await screen.findByRole<HTMLButtonElement>('button', { name: 'Démarrer la partie' })
     await waitFor(() => expect(start.disabled).toBe(false))
     fireEvent.click(start)
     expect(await screen.findByRole('button', { name: 'Encaisser' })).toBeDefined()
     expect(await screen.findByText('La fusée s’est arrêtée.', {}, { timeout: 1500 })).toBeDefined()
     expect(requestBody(mock, '/start').stake).toBe(10)
+    expect(duck.react.mock.calls).toEqual([['game_started'], ['game_lost']])
   })
 
   it('retrouve l’état d’un Craps après un conflit et affiche le premier lancer', async () => {
@@ -217,13 +237,14 @@ describe('parties persistantes', () => {
       active: () => Response.json(active),
       move: () => Response.json({ detail: 'game_state_changed' }, { status: 409 }),
     })
-    render(<GamePage artwork={artwork(game)} />)
+    render(gameWithDuck(game))
     fireEvent.click(await screen.findByRole('button', { name: 'Relancer les dés' }))
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'La partie a évolué. Rechargez son état.')
     active = result(game, { dice: [1, 1], total: 2, point: null }, 'EXPIRED', 1)
     fireEvent.click(screen.getByRole('button', { name: 'Recharger l’état de la partie' }))
     expect(await screen.findByText('Premier lancer')).toBeDefined()
     expect(screen.getByText(/Partie expirée/)).toBeDefined()
+    expect(duck.react).toHaveBeenCalledExactlyOnceWith('game_lost')
   })
 
   it('retente les règles après une erreur et permet de les lire sans session', async () => {

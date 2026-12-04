@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
@@ -80,12 +80,19 @@ describe('Tester l’API', () => {
 })
 
 it('charge les événements publics après avoir relancé une requête en erreur', async () => {
+  const impact = 'Une nouvelle mission scientifique pour le musée.'
+  let reportVisibility!: (entries: Partial<IntersectionObserverEntry>[]) => void
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(callback: typeof reportVisibility) { reportVisibility = callback }
+    observe() {}
+    disconnect() {}
+  })
   const fetchEvents = vi.fn()
     .mockResolvedValueOnce(new Response(null, { status: 503 }))
     .mockResolvedValueOnce(Response.json([
       {
         id: 'station', year: 2040, title: 'Station orbitale', category: 'Sciences',
-        description: 'Une ville en orbite.', image_url: 'https://example.com/station.jpg', is_future: true,
+        description: 'Une ville en orbite.', image_url: 'https://example.com/station.jpg', is_future: true, impact,
       },
     ]))
   vi.stubGlobal('fetch', fetchEvents)
@@ -103,17 +110,25 @@ it('charge les événements publics après avoir relancé une requête en erreur
   expect(screen.getByText('Projection future')).toBeTruthy()
   expect(screen.getByText('Aucune réussite pour 2006 pour l’instant.')).toBeTruthy()
   expect(fetchEvents).toHaveBeenCalledWith('/api/events', expect.objectContaining({ headers: new Headers() }))
+  act(() => reportVisibility([{ isIntersecting: true, target: title.closest('section')! }]))
+  expect(await screen.findByText(`Hypothèse. ${impact}`)).toBeTruthy()
+  expect(fetchEvents).toHaveBeenCalledTimes(2)
 })
 
-it('navigue vers la galerie puis revient au musée via l’historique', async () => {
-  render(<App />)
+it('navigue vers la galerie puis revient au musée via l’historique avec le même canard', async () => {
+  const { container } = render(<App />)
+  const duck = container.querySelector('svg.duck-avatar')
+  expect(duck).toBeTruthy()
   fireEvent.click(screen.getByRole('link', { name: 'Galerie du casino' }))
   expect(window.location.pathname).toBe('/casino')
   expect(screen.getByRole('heading', { name: 'Casino du musée' })).toBeDefined()
+  expect(screen.getByRole('heading', { name: 'Le canard du casino' })).toBeDefined()
   expect(screen.getByRole('link', { name: 'Plinko' }).getAttribute('href')).toBe('/casino/plinko')
   window.history.replaceState(null, '', '/')
   fireEvent(window, new PopStateEvent('popstate'))
   expect(screen.getByRole('heading', { name: 'La Nuit au Musée' })).toBeDefined()
+  expect(container.querySelector('svg.duck-avatar')).toBe(duck)
+  expect(screen.queryByRole('heading', { name: 'Le canard du casino' })).toBeNull()
 })
 
 it('donne accès aux caisses depuis le musée', () => {
