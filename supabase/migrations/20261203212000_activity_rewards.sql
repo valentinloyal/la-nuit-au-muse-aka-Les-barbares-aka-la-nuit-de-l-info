@@ -40,15 +40,17 @@ alter table public.activity_sessions enable row level security;
 revoke all on public.activity_sessions from public, anon, authenticated, service_role;
 revoke all on sequence public.activity_sessions_ordinal_seq from public, anon, authenticated, service_role;
 
-create function public.record_wallet_activity(
+create function public.process_wallet_activity(
     p_user_id uuid,
     p_session_id uuid,
     p_action text,
     p_page text,
     p_sequence integer,
-    p_max_gap_seconds integer
+    p_max_gap_seconds integer,
+    p_allowed_pages text[],
+    p_reward_per_minute integer
 )
-returns jsonb
+returns public.activity_sessions
 language plpgsql
 security definer
 set search_path = ''
@@ -64,7 +66,7 @@ begin
     if p_user_id is null or p_session_id is null
         or p_max_gap_seconds is null or p_max_gap_seconds not between 15 and 120
         or p_action is null or p_action not in ('start', 'heartbeat', 'stop')
-        or (p_action = 'start' and (p_page is null or p_page not in ('casino', 'collection')))
+        or (p_action = 'start' and (p_page is null or not (p_page = any(p_allowed_pages))))
         or (p_action <> 'start' and p_page is not null)
         or (p_action = 'heartbeat' and (p_sequence is null or p_sequence < 1))
         or (p_action <> 'heartbeat' and p_sequence is not null)
@@ -129,7 +131,7 @@ begin
             new_minutes := floor(activity.accumulated_seconds / 60) - activity.rewarded_minutes;
             if new_minutes > 0 then
                 perform public.apply_wallet_transaction(
-                    p_user_id, new_minutes * 5, 'credit', 'activity_reward',
+                    p_user_id, new_minutes * p_reward_per_minute, 'credit', 'activity_reward',
                     'activity:' || p_session_id::text || ':' || p_sequence::text, p_session_id
                 );
                 activity.rewarded_minutes := activity.rewarded_minutes + new_minutes;
@@ -142,6 +144,30 @@ begin
             returning * into activity;
     end if;
 
+    return activity;
+end;
+$$;
+
+create function public.record_wallet_activity(
+    p_user_id uuid,
+    p_session_id uuid,
+    p_action text,
+    p_page text,
+    p_sequence integer,
+    p_max_gap_seconds integer
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+    activity public.activity_sessions%rowtype;
+begin
+    activity := public.process_wallet_activity(
+        p_user_id, p_session_id, p_action, p_page, p_sequence,
+        p_max_gap_seconds, array['casino', 'collection'], 5
+    );
     return jsonb_build_object(
         'session_id', activity.id, 'page', activity.page, 'active', activity.active,
         'last_heartbeat', activity.last_heartbeat, 'accumulated_seconds', activity.accumulated_seconds,
@@ -150,6 +176,8 @@ begin
 end;
 $$;
 
+revoke all on function public.process_wallet_activity(uuid, uuid, text, text, integer, integer, text[], integer)
+    from public, anon, authenticated, service_role;
 revoke all on function public.record_wallet_activity(uuid, uuid, text, text, integer, integer)
     from public, anon, authenticated, service_role;
 grant execute on function public.record_wallet_activity(uuid, uuid, text, text, integer, integer)
