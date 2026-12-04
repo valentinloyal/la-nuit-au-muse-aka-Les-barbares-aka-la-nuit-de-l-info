@@ -7,25 +7,25 @@
   "members": [
     {
       "id": "member-01",
-      "firstName": "",
-      "lastName": "",
-      "role": "",
-      "avatar": "",
+      "firstName": "Valentin",
+      "lastName": "Loyal",
+      "role": "Lead Developer",
+      "avatar": "https://images-ext-1.discordapp.net/external/L-r2uc07udBb4D5bWZ0My209HrQbjUnFQr121ZLFN2Y/%3Fe%3D1798070400%26v%3Dbeta%26t%3DwnNSeJixfgn7Yf2SnfsO9fDSx_bL95g8suyL8-nnRXo/https/media.licdn.com/dms/image/v2/D4E03AQHp5SPoDggGjg/profile-displayphoto-scale_200_200/B4EaEgT62zGUAc-/0/1791543458609?format=webp",
       "socials": {
-        "github": "",
-        "linkedin": "",
-        "email": "",
+        "github": "https://github.com/valentinloyal",
+        "linkedin": "https://www.linkedin.com/in/valentin-loyal-profil/?lipi=urn%3Ali%3Apage%3Ad_flagship3_profile_view_base%3B5Og1t%2BSrS4%2BB10JGcutQ3Q%3D%3D",
+        "email": "valentin.loyal@epitech.eu",
         "website": ""
       }
     },
     {
       "id": "member-02",
-      "firstName": "",
-      "lastName": "",
-      "role": "",
-      "avatar": "",
+      "firstName": "Benjamin",
+      "lastName": "simon--monvert",
+      "role": "Developer",
+      "avatar": "https://media.discordapp.net/attachments/1578081701777776660/1578287704469143582/benjamin.jpg?ex=6b13a677&is=6b1254f7&hm=d2d8f6221470721d3d79bbd68d305262ce16a7c401bdea4a6653f28435196b80&format=webp",
       "socials": {
-        "github": "",
+        "github": "https://github.com/benjaminsimon5490",
         "linkedin": "",
         "email": "",
         "website": ""
@@ -33,53 +33,53 @@
     },
     {
       "id": "member-03",
-      "firstName": "",
-      "lastName": "",
-      "role": "",
-      "avatar": "",
+      "firstName": "Lucas",
+      "lastName": "Cialdella",
+      "role": "Developer",
+      "avatar": "https://media.discordapp.net/attachments/1578081701777776660/1578285283487649844/Untitled.jpeg?ex=6b13a436&is=6b1252b6&hm=3321982387e56fbb6307dc650d63a280deafa5591e0ab30819bf4bd96284e0a1&format=webp",
       "socials": {
-        "github": "",
-        "linkedin": "",
-        "email": "",
-        "website": ""
+        "github": "https://github.com/Lluciocc",
+        "linkedin": "https://www.linkedin.com/in/lucas-cialdella/",
+        "email": "lucas.cialdella@epitech.eu",
+        "website": "https://lluciocc.fr"
       }
     },
     {
       "id": "member-04",
-      "firstName": "",
-      "lastName": "",
-      "role": "",
-      "avatar": "",
+      "firstName": "Merlin",
+      "lastName": "Blin",
+      "role": "Developer",
+      "avatar": "https://media.discordapp.net/attachments/1578081701777776660/1578281634472534016/60867993-7695-4807-a13d-a441ca2b3e81.jpg?ex=6b13a0d0&is=6b124f50&hm=0eb74a0727ad3bc4ef9dda390ceb01b72256286fdf291105327b0fca90ae1f7a&format=webp",
       "socials": {
-        "github": "",
+        "github": "https://github.com/merlin06164",
         "linkedin": "",
-        "email": "",
+        "email": "merlin.blin@epitech.eu",
         "website": ""
       }
     },
     {
       "id": "member-05",
-      "firstName": "",
-      "lastName": "",
-      "role": "",
-      "avatar": "",
+      "firstName": "Théo",
+      "lastName": "Perica",
+      "role": "Developer",
+      "avatar": "https://media.discordapp.net/attachments/1578081701777776660/1578281400333893672/Theo.png?ex=6b13a098&is=6b124f18&hm=c1c660818b140a0c6d68537f3a92012c0b5fb9d974a3d10b23cfc24243c74f3f&format=webp&quality=lossless",
       "socials": {
-        "github": "",
+        "github": "https://github.com/theo-epitech",
         "linkedin": "",
-        "email": "",
+        "email": "theo.perica@epitech.eu",
         "website": ""
       }
     },
     {
       "id": "member-06",
-      "firstName": "",
-      "lastName": "",
-      "role": "",
-      "avatar": "",
+      "firstName": "Loris",
+      "lastName": "Dever",
+      "role": "Developer",
+      "avatar": "https://media.discordapp.net/attachments/1578081701777776660/1578281652948439070/Loris.jpeg?ex=6b13a0d5&is=6b124f55&hm=13d485b6c6ee79158740e61f72cf8e01bf9fb65a6c75e2dbb81f5ac129f4ac14&format=webp",
       "socials": {
-        "github": "",
+        "github": "https://github.com/LorisD16",
         "linkedin": "",
-        "email": "",
+        "email": "loris.dever@epitech.eu",
         "website": ""
       }
     }
