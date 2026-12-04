@@ -209,6 +209,22 @@ it('donne accès au footer du musée depuis l’accueil et après la dernière a
   expect(footer.parentElement?.lastElementChild).toBe(footer)
 })
 
+it('ouvre l’Agora depuis le footer et affiche le footer après les propositions', async () => {
+  await import('./agora/AgoraPage')
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(url === '/api/predictions' ? {
+    round: {
+      year: 2047, starts_at: new Date().toISOString(), ends_at: new Date(Date.now() + 3600_000).toISOString(),
+    },
+    predictions: [], themes: [], winners: [],
+  } : [])))
+  render(<App />)
+  fireEvent.click(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Agora du futur' }))
+  expect(window.location.pathname).toBe('/agora')
+  expect(await screen.findByRole('heading', { level: 1, name: 'Pariez sur 2047' })).toBeTruthy()
+  const footer = screen.getByRole('contentinfo')
+  expect(screen.getByRole('main').closest('.salon')?.nextElementSibling).toBe(footer)
+})
+
 it('ouvre le formulaire de connexion existant depuis Ma collection en tant que visiteur', async () => {
   render(<App />)
   fireEvent.click(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Ma collection' }))

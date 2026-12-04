@@ -4,6 +4,7 @@ import { ApiError, post } from '../api'
 import { LoadState, TokenAmount } from '../cases/MuseumControls'
 import { numberFormat } from '../cases/museumFormat'
 import { museumError, useMuseumData } from '../cases/useMuseumData'
+import { Footer } from '../components/layout/Footer'
 import { Link } from '../navigation'
 import { SalonLayout } from '../salon/SalonLayout'
 import { useWallet } from '../wallet/useWallet'
@@ -58,7 +59,7 @@ export default function AgoraPage() {
   const update = (prediction: Prediction) => setLocal((current) => ({ ...current, [prediction.id]: prediction }))
   const predictions = data ? merge(data.predictions, local).filter((p) => p.year === data.round.year) : []
 
-  return (
+  const salon = (
     <SalonLayout
       back={{ href: '/', label: 'Retour au musée' }}
       eyebrow="Web 2.0 · L’agora du futur"
@@ -93,6 +94,7 @@ export default function AgoraPage() {
       )}
     </SalonLayout>
   )
+  return <>{salon}<Footer /></>
 }
 
 function ProposalForm({ board, mine, created }: { board: Board; mine: number; created: (prediction: Prediction) => void }) {

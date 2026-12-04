@@ -61,6 +61,7 @@ export default function App() {
   const caseId = path.match(/^\/cases\/([a-zA-Z0-9_%.-]+)$/)?.[1]
   const accountTab = accountTabs[path]
   const infoPath = infoRoutes.find((route) => route === path)
+  const isAgora = path === '/agora'
   let page = accountTab ? <AccountPage tab={accountTab} /> : undefined
   if (path === '/casino') page = <CasinoGallery />
   else if (path === '/casino/history') page = <CasinoHistory />
@@ -69,7 +70,7 @@ export default function App() {
   else if (path === '/team') page = <TeamPage />
   else if (path === '/challenges') page = <ChallengesPage />
   else if (infoPath) page = <InfoPage route={infoPath} />
-  else if (path === '/agora') page = <AgoraPage />
+  else if (isAgora) page = <AgoraPage />
   else if (caseId) {
     let decodedId = caseId
     try { decodedId = decodeURIComponent(caseId) } catch { /* Let the API handle an unknown identifier. */ }
@@ -86,7 +87,7 @@ export default function App() {
             <div className="site-content">
               <Suspense fallback={<p className="p-8 text-paper" role="status">Chargement…</p>}>{page ?? <Museum />}</Suspense>
             </div>
-            {page && <Footer />}
+            {page && !isAgora && <Footer />}
           </div>
         </DuckProvider>
       </WalletProvider>

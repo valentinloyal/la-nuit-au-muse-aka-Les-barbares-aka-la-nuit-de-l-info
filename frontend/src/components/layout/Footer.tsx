@@ -57,6 +57,7 @@ export function Footer({ museum = false }: { museum?: boolean }) {
           <FooterColumn title="Navigation">
             <li><Link href="/">Accueil</Link></li>
             <li><Link href="/#frise">Frise chronologique</Link></li>
+            <li><Link href="/agora">Agora du futur</Link></li>
             <li><Link href="/casino">Casino</Link></li>
             <li><Link href="/cases">Ouverture de caisses</Link></li>
             <li><Link href="/account/collection">Ma collection</Link></li>
