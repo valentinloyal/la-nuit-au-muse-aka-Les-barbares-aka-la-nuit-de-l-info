@@ -29,7 +29,7 @@ Renseigne `backend/.env` à partir de `.env.example`. Les variables du processus
 
 ### Appliquer les migrations en local
 
-Depuis la racine du dépôt, utilise Supabase CLI v3 avec Docker. Exécute `supabase init` si le projet local n’a pas encore de fichier `supabase/config.jsonc` ou `supabase/config.toml`.
+Depuis la racine du dépôt, utilise Supabase CLI v3 avec Docker. Les migrations des caisses exigent une instance dont le schéma et le catalogue `public.events` sont déjà présents. Pour une installation de développement vide, prépare d’abord cette instance avec une copie autorisée du catalogue. Exécute `supabase init` si le projet local n’a pas encore de fichier `supabase/config.jsonc` ou `supabase/config.toml`.
 
 ```bash
 supabase init
@@ -74,7 +74,7 @@ curl -H "Authorization: Bearer $TOKEN" "$API/wallet"
 curl -H "Authorization: Bearer $TOKEN" "$API/wallet/transactions?limit=10"
 ```
 
-`WalletService` fournit `get_balance`, `get_transactions`, `credit` et `debit` aux services internes. Les deux mutations exigent un entier strictement positif, un motif pris en charge et une clé d’idempotence. Une répétition avec les mêmes paramètres rejoue le résultat initial. Un changement de paramètres avec la même clé renvoie `idempotency_conflict`. Un débit refusé pour solde insuffisant renvoie `insufficient_balance`. Les futurs objets ou votes qui modifient aussi un portefeuille devront passer par une RPC métier commune pour appliquer les deux changements dans la même transaction.
+`WalletService` fournit `get_balance`, `get_transactions`, `credit` et `debit` aux services internes. Les deux mutations exigent un entier strictement positif, un motif pris en charge et une clé d’idempotence. Une répétition avec les mêmes paramètres rejoue le résultat initial. Un changement de paramètres avec la même clé renvoie `idempotency_conflict`. Un débit refusé pour solde insuffisant renvoie `insufficient_balance`. La RPC des caisses utilise la même écriture comptable pour enregistrer son débit, le résultat et l’événement dans une transaction unique. [Contrat API des caisses](../docs/CASE_OPENING_API.md)
 
 ## Récompense d’activité
 
