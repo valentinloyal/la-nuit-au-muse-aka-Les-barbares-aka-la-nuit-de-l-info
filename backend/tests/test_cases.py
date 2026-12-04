@@ -85,6 +85,16 @@ def test_public_cases_show_renormalized_probabilities(api):
     assert client.get("/api/cases/unknown/contents").status_code == 404
 
 
+def test_missing_case_rpc_has_a_specific_service_error(api):
+    client, db = api
+    db.error = "PGRST202"
+    authenticate()
+    for route in ("/api/cases", "/api/cases/openings", "/api/collection"):
+        response = client.get(route)
+        assert response.status_code == 503
+        assert response.json() == {"detail": "case_schema_unavailable"}
+
+
 def test_opening_requires_authentication_and_server_quote(api):
     client, db = api
     url = "/api/cases/discovery/open"

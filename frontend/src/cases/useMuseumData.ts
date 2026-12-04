@@ -34,6 +34,7 @@ const messages: Record<string, string> = {
   transaction_conflict: 'Une autre opération est en cours. Vous pouvez réessayer.',
   invalid_access_token: 'Reconnectez-vous pour accéder à votre compte.',
   wallet_not_found: 'Votre portefeuille est indisponible.',
+  case_schema_unavailable: 'Les caisses et la collection ne sont pas encore disponibles sur ce serveur.',
   database_unavailable: 'Le musée ne peut pas accéder aux données pour le moment.',
   invalid_year_range: 'L’année de fin doit suivre l’année de début.',
 }

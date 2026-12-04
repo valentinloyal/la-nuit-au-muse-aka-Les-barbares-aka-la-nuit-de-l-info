@@ -43,4 +43,5 @@ Le serveur vérifie le prix, les poids, le contenu accessible et l’état de la
 | 409 | `transaction_conflict` | Rejouer la demande avec la même clé. |
 | 409 | `idempotency_conflict` | La clé est déjà associée à une autre caisse. |
 | 422 | Validation du corps, des paramètres ou de `If-Match` | Corriger la requête. |
+| 503 | `case_schema_unavailable` | Vérifier les migrations des caisses sur le projet utilisé par le backend. |
 | 503 | `invalid_case_configuration`, `database_unavailable`, `auth_unavailable` | Réessayer lorsque le service répond. Pour une ouverture dont l’état est incertain, réutiliser la clé. |

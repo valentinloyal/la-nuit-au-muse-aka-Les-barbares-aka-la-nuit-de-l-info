@@ -96,9 +96,9 @@ describe('Caisses', () => {
 
   it('permet de relancer le chargement public et affiche une liste vide', async () => {
     let calls = 0
-    mockFetch(() => ++calls === 1 ? Response.json({ detail: 'database_unavailable' }, { status: 503 }) : Response.json([]))
+    mockFetch(() => ++calls === 1 ? Response.json({ detail: 'case_schema_unavailable' }, { status: 503 }) : Response.json([]))
     render(wrap(<CasesPage />, { token: undefined, userId: undefined, balance: undefined }))
-    expect((await screen.findByRole('alert')).textContent).toMatch(/accéder aux données/)
+    expect((await screen.findByRole('alert')).textContent).toMatch(/ne sont pas encore disponibles/)
     fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
     await screen.findByText(/Aucune caisse/)
     expect(screen.getByRole('link', { name: /Connectez-vous/ })).toBeTruthy()
