@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { MuseumIcon } from '../cases/MuseumIcon'
 import { CATEGORIES, RARITIES, rarityLabels } from '../cases/types'
 
@@ -16,9 +17,10 @@ export function CollectionFilters({ catalogue, search, update }: {
   search: Record<string, string>
   update: (name: string, value: string) => void
 }) {
+  const labelId = useId()
   const options = (name: string, label: string, choices: Record<string, string>, placeholder?: string) => (
-    <label className="museum-field"><span className="museum-icon-label"><MuseumIcon name="filter" />{label}</span>
-      <select value={search[name] ?? (placeholder ? '' : Object.keys(choices)[0])}
+    <label className="museum-field"><span className="museum-icon-label" id={`${labelId}-${name}`}><MuseumIcon name="filter" />{label}</span>
+      <select aria-labelledby={`${labelId}-${name}`} value={search[name] ?? (placeholder ? '' : Object.keys(choices)[0])}
         onChange={(event) => update(name, event.target.value)}>
         {placeholder && <option value="">{placeholder}</option>}
         {Object.entries(choices).map(([key, text]) => <option key={key} value={key}>{text}</option>)}

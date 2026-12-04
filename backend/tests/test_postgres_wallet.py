@@ -408,6 +408,7 @@ def test_museum_openings_keep_wallet_collection_and_audit_in_sync(postgres):
     first_key = "70000000-0000-4000-8000-000000000002"
     other_key = "70000000-0000-4000-8000-000000000003"
     failed_key = "70000000-0000-4000-8000-000000000004"
+    unused_key = "70000000-0000-4000-8000-000000000005"
     postgres(f"""
         insert into auth.users values ('{user}');
         insert into public.events (id, title, year, category, rarity, is_future) values
@@ -466,12 +467,22 @@ def test_museum_openings_keep_wallet_collection_and_audit_in_sync(postgres):
     open_case(other_key, quote, error="ME005")
     after = state()
     assert after["remaining"] == 1 and after["effective_total"] == 1000
-    second = open_case(other_key, after["quote"])
+    def compete(key):
+        try:
+            return open_case(key, after["quote"])
+        except AssertionError as error:
+            assert "ME004" in str(error)
+            return None
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        competing = list(pool.map(compete, (other_key, failed_key)))
+    assert competing.count(None) == 1
+    second = next(result for result in competing if result is not None)
     assert second["event"]["is_future"] is True and second["event"]["id"] == "case-rare"
     assert second["balance"] == 798
-    open_case(failed_key, state()["quote"], error="ME004")
+    open_case(unused_key, state()["quote"], error="ME004")
     postgres("update public.cases set is_active = false where id = 'history';")
-    open_case(failed_key, quote, case_id="history", error="ME002")
+    open_case(unused_key, quote, case_id="history", error="ME002")
     assert postgres(f"""
         select amount, type, reference_id from public.transactions
         where user_id = '{user}' and reference_id = '{first["opening_id"]}';
@@ -486,9 +497,11 @@ def test_museum_openings_keep_wallet_collection_and_audit_in_sync(postgres):
         select public.museum_collection('{user}',
             '{{"search":"mars","year_from":2027,"is_future":true,"sort":"year_desc","page":1,"limit":1}}');
     """))["items"][0]["id"] == "case-rare"
-    assert json.loads(postgres(f"""
+    history = json.loads(postgres(f"""
         select public.museum_openings('{user}', '{{"sort":"oldest","page":1,"limit":1}}');
-    """))["items"][0]["opening_id"] == first["opening_id"]
+    """))
+    assert history["items"][0]["opening_id"] == first["opening_id"]
+    assert history["total"] == 2 and history["cases"] == [{"id": "discovery", "name": "Discovery Case"}]
     assert postgres(f"select public.museum_opening('{FIRST}', '{first['opening_id']}');") == ""
     assert postgres(f"select public.museum_collected_event('{FIRST}', 'case-rare');") == ""
     for table in ("user_events", "case_openings"):

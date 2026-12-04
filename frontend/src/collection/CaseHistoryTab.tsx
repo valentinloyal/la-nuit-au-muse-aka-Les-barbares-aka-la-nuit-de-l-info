@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Link } from '../navigation'
 import { CaseArtwork } from '../cases/CaseArtwork'
 import { LoadState, Pagination, TokenAmount } from '../cases/MuseumControls'
@@ -17,6 +17,7 @@ interface HistoryPage extends Page<Opening> {
 }
 
 export default function CaseHistoryTab({ token }: { token: string }) {
+  const labelId = useId()
   const [filters, setFilters] = useState({ case_id: '', rarity: '', sort: 'newest' })
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<CollectionEvent>()
@@ -35,20 +36,20 @@ export default function CaseHistoryTab({ token }: { token: string }) {
       <h2>Historique des ouvertures</h2>
       <div className="museum-panel">
         <div className="collection-filters">
-          <label className="museum-field">Caisse
-            <select value={filters.case_id} onChange={(event) => filter('case_id', event.target.value)}>
+          <label className="museum-field"><span id={`${labelId}-case`}>Caisse</span>
+            <select aria-labelledby={`${labelId}-case`} value={filters.case_id} onChange={(event) => filter('case_id', event.target.value)}>
               <option value="">Toutes</option>
               {openings.previousData?.cases.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
             </select>
           </label>
-          <label className="museum-field">Rareté
-            <select value={filters.rarity} onChange={(event) => filter('rarity', event.target.value)}>
+          <label className="museum-field"><span id={`${labelId}-rarity`}>Rareté</span>
+            <select aria-labelledby={`${labelId}-rarity`} value={filters.rarity} onChange={(event) => filter('rarity', event.target.value)}>
               <option value="">Toutes</option>
               {RARITIES.map((rarity) => <option value={rarity} key={rarity}>{rarityLabels[rarity]}</option>)}
             </select>
           </label>
-          <label className="museum-field">Date d’ouverture
-            <select value={filters.sort} onChange={(event) => filter('sort', event.target.value)}>
+          <label className="museum-field"><span id={`${labelId}-sort`}>Date d’ouverture</span>
+            <select aria-labelledby={`${labelId}-sort`} value={filters.sort} onChange={(event) => filter('sort', event.target.value)}>
               <option value="newest">Plus récente d’abord</option>
               <option value="oldest">Plus ancienne d’abord</option>
             </select>

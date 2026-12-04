@@ -41,7 +41,7 @@ export function AccountPanel({ client, tab = 'wallet' }: { client: SupabaseClien
     const form = new FormData(event.currentTarget)
     const email = String(form.get('email') ?? '').trim()
     const password = String(form.get('password') ?? '')
-    const redirectTo = window.location.origin + window.location.pathname
+    const redirectTo = new URL('/', window.location.origin).href
     setPending(true)
     setMessage('')
 

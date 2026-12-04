@@ -105,8 +105,8 @@ function CaseDetail({ caseId }: { caseId: string }) {
             {item.is_active && (
               <section className="museum-panel" aria-labelledby="case-inventory">
                 <h2 id="case-inventory">Contenu de la caisse</h2>
-                <label className="museum-field">Afficher
-                  <select value={filter} onChange={(event) => setFilter(event.target.value)}>
+                <label className="museum-field"><span id="case-contents-filter">Afficher</span>
+                  <select aria-labelledby="case-contents-filter" value={filter} onChange={(event) => setFilter(event.target.value)}>
                     <option value="all">Tous les événements</option>
                     <option value="owned">Événements obtenus</option>
                     <option value="missing">Événements à découvrir</option>
