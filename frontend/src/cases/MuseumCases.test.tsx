@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CasesPage from './CasesPage'
 import CaseDetailPage from './CaseDetailPage'
 import { CaseOpeningAnimation } from './CaseOpeningAnimation'
+import { buildReel, REEL_LENGTH, REEL_STOP, REVEAL_DELAY, seededRandom } from './reel'
 import { WalletContext } from '../wallet/useWallet'
 import { ApiError } from '../api'
 import { museumError } from './useMuseumData'
@@ -87,10 +88,10 @@ describe('Caisses', () => {
     expect(screen.getByRole('status').textContent).toContain('Chargement')
     for (const [name, price] of [['Discovery Case', '100'], ['History Case', '300'], ['Time Capsule', '750']]) {
       const row = (await screen.findByRole('heading', { name })).closest('li')!
-      expect(within(row).getByText(`${price} jetons`)).toBeTruthy()
+      expect(within(row).getByText(`${price} tepicoins`)).toBeTruthy()
       expect(within(row).getByText('1 événement accessible')).toBeTruthy()
     }
-    expect(screen.getByRole('complementary', { name: 'Portefeuille' }).textContent).toContain('Solde · 450 jetons fictifs')
+    expect(screen.getByRole('complementary', { name: 'Portefeuille' }).textContent).toContain('Solde · 450 tepicoins')
     expect(screen.getByRole('link', { name: 'Ma collection' }).getAttribute('href')).toBe('/account/collection')
     expect(screen.getByRole('link', { name: 'Historique des ouvertures' })).toBeTruthy()
     expect(new Headers(fetch.mock.calls[0][1].headers).get('Authorization')).toBe('Bearer verified')
@@ -198,7 +199,7 @@ describe('Caisses', () => {
     render(wrap(<CaseDetailPage caseId="discovery" />))
     await startOpening()
     expect((await screen.findByRole('alert')).textContent).toContain('prix ou le contenu a changé')
-    await screen.findByText('110 jetons')
+    await screen.findByText('110 tepicoins')
     expect(fetch.mock.calls.filter(([url]) => url.endsWith('/open'))).toHaveLength(1)
     expect(screen.queryByRole('button', { name: /Confirmer/ })).toBeNull()
   })
@@ -209,11 +210,36 @@ describe('Caisses', () => {
     expect(screen.getByRole('heading', { name: 'Nouvel événement obtenu' })).toBeTruthy()
   })
 
+  it('construit une bande stable qui s’arrête sur l’événement obtenu', () => {
+    const reel = buildReel(opening, [event, unlocked])
+    expect(reel.tiles).toHaveLength(REEL_LENGTH)
+    expect(reel.tiles.filter(({ won }) => won)).toEqual([expect.objectContaining({ title: 'Archives de Mars', rarity: 'rare' })])
+    expect(reel.tiles[REEL_STOP].won).toBe(true)
+    expect(reel.tiles.filter(({ won }) => !won).every(({ title }) => title === 'Inauguration des archives')).toBe(true)
+    expect(reel.offset).toBeGreaterThanOrEqual(0.2)
+    expect(reel.offset).toBeLessThanOrEqual(0.8)
+    expect(buildReel(opening, [event, unlocked])).toEqual(reel)
+
+    const mystery = buildReel(opening)
+    expect(mystery.tiles.filter(({ title }) => !title)).toHaveLength(REEL_LENGTH - 1)
+    expect(new Set(mystery.tiles.map(({ rarity }) => rarity)).size).toBeGreaterThan(1)
+    const random = seededRandom('graine')
+    expect(Array.from({ length: 50 }, random).every((value) => value >= 0 && value < 1)).toBe(true)
+  })
+
+  it('affiche la bande d’ouverture avec le contenu de la caisse', () => {
+    const view = render(<CaseOpeningAnimation opening={opening} pool={[event, unlocked]} disabled={false} close={() => {}} />)
+    const tiles = view.container.querySelectorAll('.case-reel__tile')
+    expect(tiles).toHaveLength(REEL_LENGTH)
+    expect(tiles[REEL_STOP].getAttribute('data-won')).toBe('true')
+    expect(tiles[0].textContent).toBe('2006Inauguration des archives')
+  })
+
   it('révèle aussi le résultat après le délai normal', async () => {
     vi.useFakeTimers()
     render(<CaseOpeningAnimation opening={opening} disabled={false} close={() => {}} />)
     expect(screen.getByText(/Découverte de votre événement/)).toBeTruthy()
-    await act(() => vi.advanceTimersByTimeAsync(1700))
+    await act(() => vi.advanceTimersByTimeAsync(REVEAL_DELAY))
     expect(screen.getByRole('heading', { name: 'Nouvel événement obtenu' })).toBeTruthy()
   })
 
@@ -228,7 +254,7 @@ describe('Caisses', () => {
     </DuckProvider>)
     const spoken = () => view.container.querySelector('.duck-announcement')?.textContent
     expect(spoken()).toBe('')
-    await act(() => vi.advanceTimersByTimeAsync(1700))
+    await act(() => vi.advanceTimersByTimeAsync(REVEAL_DELAY))
     expect(duckDialogues[reaction]).toContain(spoken())
     expect(screen.getByRole('heading', { name: 'Le canard des collections' })).toBeTruthy()
   })
@@ -296,7 +322,7 @@ describe('Compte', () => {
       cases: [{ id: 'discovery', name: 'Discovery Case' }],
     }))
     render(<CaseHistoryTab token="verified" />)
-    expect(await screen.findByText('100 jetons')).toBeTruthy()
+    expect(await screen.findByText('100 tepicoins')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: event.title }))
     expect(within(await screen.findByRole('dialog')).getByText(/Obtenu le .* avec Discovery Case/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Fermer' }))
