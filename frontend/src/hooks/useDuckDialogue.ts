@@ -29,23 +29,29 @@ function museumSpeech(event?: FocusedEvent): DuckSpeech | undefined {
 }
 
 export function useDuckDialogue(route: string, mode: DuckMode) {
+  const currentScope = useMemo(() => ({ route, mode }), [route, mode])
   const [visible, updateVisible] = useState(() => readPreference(visibilityKey))
   const [automatic, updateAutomatic] = useState(() => readPreference(automaticKey))
-  const [dialogue, setDialogue] = useState<DuckDialogue>()
+  const [message, setMessage] = useState<{ scope: typeof currentScope; dialogue: DuckDialogue }>()
   const focused = useRef<FocusedEvent>(undefined)
   const last = useRef<DuckDialogue>(undefined)
   const previousLine = useRef<string>(undefined)
   const nextId = useRef(0)
   const nextReactionAt = useRef(0)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const scope = useRef<{ route: string; mode: DuckMode }>(undefined)
+  const pendingReaction = useRef(false)
+  const scope = useRef<typeof currentScope>(undefined)
   const preferences = useRef({ visible, automatic })
 
-  const cancel = useCallback(() => clearTimeout(timer.current), [])
+  const cancel = useCallback(() => {
+    clearTimeout(timer.current)
+    pendingReaction.current = false
+  }, [])
   const show = useCallback((speech: DuckSpeech) => {
-    const message = { ...speech, id: ++nextId.current }
-    last.current = message
-    setDialogue(message)
+    if (!scope.current) return
+    const dialogue = { ...speech, id: ++nextId.current }
+    last.current = dialogue
+    setMessage({ scope: scope.current, dialogue })
   }, [])
 
   const showReaction = useCallback((event: CasinoDuckEvent) => {
@@ -63,45 +69,52 @@ export function useDuckDialogue(route: string, mode: DuckMode) {
   }, [show])
 
   useLayoutEffect(() => {
-    const wasCasino = scope.current?.mode === 'casino' && scope.current.route !== route
-    scope.current = { route, mode }
+    const previous = scope.current
+    const wasCasino = previous?.mode === 'casino' && previous.route !== route
+    scope.current = currentScope
     focused.current = undefined
     last.current = undefined
-    nextReactionAt.current = 0
-    setDialogue(undefined)
+    if (previous?.mode !== mode || !wasCasino) nextReactionAt.current = 0
     if (mode === 'casino' && !wasCasino && preferences.current.visible && preferences.current.automatic) {
       showReaction('casino_entered')
     }
     return cancel
-  }, [route, mode, cancel, showReaction])
+  }, [currentScope, route, mode, cancel, showReaction])
 
   const actions = useMemo<DuckActions>(() => ({
     speak(speech) {
-      if (scope.current?.route !== route || !preferences.current.visible) return
+      if (scope.current !== currentScope || !preferences.current.visible) return
       cancel()
       show(speech)
     },
     stop() {
       cancel()
-      setDialogue(undefined)
+      setMessage(undefined)
     },
     react(event) {
-      if (scope.current?.route !== route || !preferences.current.visible || !preferences.current.automatic) return
+      if (scope.current !== currentScope || !preferences.current.visible || !preferences.current.automatic) return
       const isCase = event === 'case_opened' || event === 'rare_event_unlocked'
       if (mode !== (isCase ? 'collection' : 'casino') && !(mode === 'collection' && event === 'insufficient_balance')) return
 
       const wait = nextReactionAt.current - Date.now()
-      if (wait > 0 && event === 'game_started') return
+      if (wait > 0 && pendingReaction.current && event === 'game_started') return
       cancel()
-      if (wait > 0) timer.current = setTimeout(() => showReaction(event), wait)
-      else showReaction(event)
+      if (wait <= 0) {
+        showReaction(event)
+        return
+      }
+      pendingReaction.current = true
+      timer.current = setTimeout(() => {
+        pendingReaction.current = false
+        showReaction(event)
+      }, wait)
     },
     setFocusedEvent(event) {
-      if (mode !== 'museum' || scope.current?.route !== route || focused.current === event) return
+      if (mode !== 'museum' || scope.current !== currentScope || focused.current === event) return
       focused.current = event
       cancel()
       last.current = undefined
-      setDialogue(undefined)
+      setMessage(undefined)
       speakAboutEvent()
     },
     setVisible(value) {
@@ -111,10 +124,10 @@ export function useDuckDialogue(route: string, mode: DuckMode) {
       if (value) speakAboutEvent()
       else {
         cancel()
-        setDialogue(undefined)
+        setMessage(undefined)
       }
     },
-  }), [route, mode, cancel, show, showReaction, speakAboutEvent])
+  }), [currentScope, mode, cancel, show, showReaction, speakAboutEvent])
 
   function setAutomatic(value: boolean) {
     preferences.current.automatic = value
@@ -122,7 +135,7 @@ export function useDuckDialogue(route: string, mode: DuckMode) {
     savePreference(automaticKey, value)
     cancel()
     if (value) speakAboutEvent()
-    else setDialogue(undefined)
+    else setMessage(undefined)
   }
 
   function repeat() {
@@ -132,5 +145,6 @@ export function useDuckDialogue(route: string, mode: DuckMode) {
     else if (mode === 'casino') showReaction('casino_entered')
   }
 
+  const dialogue = message?.scope === currentScope ? message.dialogue : undefined
   return { actions, dialogue, visible, automatic, setAutomatic, repeat }
 }

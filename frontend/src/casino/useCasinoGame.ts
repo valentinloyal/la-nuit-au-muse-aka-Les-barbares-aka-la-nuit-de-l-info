@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../api'
+import { useDuck } from '../hooks/useDuck'
 import { tabStorage } from '../storage'
 import { useWallet } from '../wallet/useWallet'
 import { activeRound, placeBet, readRound, sendAction } from './casinoApi'
@@ -27,6 +28,7 @@ type Pending = { bet: Bet } | { id: string; action: GameAction; operationId: str
 
 export function useCasinoGame(game: string, persistent: boolean) {
   const { token, userId, refresh } = useWallet()
+  const { react } = useDuck()
   const key = `museum-casino:${userId}:${game}`
   const [round, setRound] = useState<Round | null>(null)
   const [pending, setPending] = useState<Pending | null>(() => {
@@ -46,6 +48,14 @@ export function useCasinoGame(game: string, persistent: boolean) {
   const epoch = useRef(0)
   const mounted = useRef(false)
   const refreshWallet = useRef(refresh)
+  const startedOperation = useRef<string>(undefined)
+  const reportedRound = useRef<string>(undefined)
+  const reportResult = useCallback((result: Round) => {
+    if (result.status === 'RUNNING' || reportedRound.current === result.id) return
+    reportedRound.current = result.id
+    const net = result.payout - result.stake
+    react(net > 0 ? 'game_won' : net < 0 ? 'game_lost' : 'game_draw')
+  }, [react])
 
   useEffect(() => {
     refreshWallet.current = refresh
@@ -98,7 +108,10 @@ export function useCasinoGame(game: string, persistent: boolean) {
         if (controller.signal.aborted || currentEpoch !== epoch.current || inFlight.current) return
         setSyncError('')
         setRound(next)
-        if (next.status !== 'RUNNING') return
+        if (next.status !== 'RUNNING') {
+          reportResult(next)
+          return
+        }
       } catch (failure) {
         if (!controller.signal.aborted) setSyncError(gameError(failure))
       } finally {
@@ -110,7 +123,7 @@ export function useCasinoGame(game: string, persistent: boolean) {
       controller.abort()
       clearTimeout(timer)
     }
-  }, [game, runningId, token])
+  }, [game, reportResult, runningId, token])
 
   async function submit(request: Pending) {
     if (!token || inFlight.current) return
@@ -120,6 +133,10 @@ export function useCasinoGame(game: string, persistent: boolean) {
     setError('')
     setPending(request)
     tabStorage.set(key, JSON.stringify(request))
+    if ('bet' in request && startedOperation.current !== request.bet.operation_id) {
+      startedOperation.current = request.bet.operation_id
+      react('game_started')
+    }
     try {
       const next = 'bet' in request
         ? await placeBet(game, persistent, token, request.bet)
@@ -129,10 +146,14 @@ export function useCasinoGame(game: string, persistent: boolean) {
       if (mounted.current) {
         setRound((previous) => previous?.id === next.id && previous.version > next.version ? previous : next)
         setPending(null)
+        reportResult(next)
       }
       refreshWallet.current()
     } catch (failure) {
-      if (mounted.current) setError(gameError(failure))
+      if (mounted.current) {
+        setError(gameError(failure))
+        if (failure instanceof ApiError && failure.detail === 'insufficient_balance') react('insufficient_balance')
+      }
       if (failure instanceof ApiError && failure.status < 500 && failure.status !== 401 && failure.status !== 429) {
         if (mounted.current) setPending(null)
         tabStorage.remove(key)
